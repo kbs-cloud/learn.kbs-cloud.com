@@ -63,6 +63,9 @@ let identityRequest: Promise<void> | null = null;
 async function checkIdentity() {
   let key = localGet(remembered) || device;
   const previous = key;
+  const deviceLoad = key === device && !state.data
+    ? load(device).catch(error => { if (version === scope) report(error); })
+    : undefined;
   const version = scope;
   let connected = false;
   try {
@@ -70,14 +73,19 @@ async function checkIdentity() {
     if (res.ok) {
       const result = await res.json();
       if (typeof result.email === 'string' || result.email === null) {
-        if (version !== scope) return;
         key = result.email || device;
-        localSet(remembered,key);
         connected = true;
       }
     }
   } catch { /* Previously selected accounts can keep working offline. */ }
-  if (!state.data || state.key !== key) await load(key);
+  if (version !== scope) return;
+  if (connected) localSet(remembered,key);
+  if (key === device && deviceLoad) {
+    await deviceLoad;
+  } else if (!state.data || state.key !== key) {
+    await load(key);
+  }
+  if (state.key !== key) return;
   if (connected && previous !== device && key === device) notice('Sign in again to reopen your account profiles and sync saved work.');
   if (connected && key !== device) await sync();
   if (!connected && key !== device) update({ status: 'Offline · changes stay on this device until sync' });
