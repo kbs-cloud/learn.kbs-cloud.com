@@ -1,0 +1,639 @@
+import { useMemo, useState, type KeyboardEvent } from 'react';
+import {
+  CheckCircle2,
+  Eye,
+  Plus,
+  Printer,
+  RotateCcw,
+  Sparkles,
+  Trash2,
+  Wand2,
+} from 'lucide-react';
+import { CROSSWORD_PACKS } from '../data/crosswordPacks';
+import { PHASE_MAP } from '../data/phases';
+import { useProgress } from '../hooks/useProgress';
+import { generateCrossword } from '../utils/crosswordGenerator';
+
+export function CrosswordsPage() {
+  const [mode, setMode] = useState<'curated' | 'custom'>('curated');
+  const [selectedPackId, setSelectedPackId] = useState<string>(
+    CROSSWORD_PACKS[0].id,
+  );
+
+  // Custom crossword builder
+  const [customTitle, setCustomTitle] = useState('My Custom Crossword');
+  const [customEntries, setCustomEntries] = useState<
+    { word: string; clue: string }[]
+  >([
+    { word: 'PLANET', clue: 'A large world orbiting a star' },
+    { word: 'STAR', clue: 'A bright ball of burning gas in space' },
+    { word: 'EARTH', clue: 'Our home planet' },
+    { word: 'ORBIT', clue: 'Curved path around a sun or planet' },
+    { word: 'MOON', clue: 'Natural satellite that orbits Earth' },
+    { word: 'TELESCOPE', clue: 'Tool used to see distant objects in the sky' },
+  ]);
+
+  const [inputs, setInputs] = useState<Record<string, string>>({});
+  const [selectedCell, setSelectedCell] = useState<{
+    r: number;
+    c: number;
+  } | null>(null);
+  const [direction, setDirection] = useState<'across' | 'down'>('across');
+  const [checkedStatus, setCheckedStatus] = useState<
+    Record<string, 'correct' | 'wrong'>
+  >({});
+  const [includeAnswerKey, setIncludeAnswerKey] = useState(true);
+
+  const { markComplete, isCompleted } = useProgress();
+
+  const activePack = useMemo(
+    () =>
+      CROSSWORD_PACKS.find((p) => p.id === selectedPackId) ?? CROSSWORD_PACKS[0],
+    [selectedPackId],
+  );
+
+  const activeConfig = useMemo(() => {
+    if (mode === 'curated') {
+      return {
+        id: activePack.id,
+        title: activePack.title,
+        phase: activePack.phase,
+        description: activePack.description,
+        entries: activePack.entries,
+      };
+    }
+    return {
+      id: 'custom-crossword',
+      title: customTitle.trim() || 'Custom Crossword',
+      phase: 4 as const,
+      description: 'Custom-built crossword puzzle',
+      entries: customEntries.filter((e) => e.word.trim().length >= 2),
+    };
+  }, [mode, activePack, customTitle, customEntries]);
+
+  const crossword = useMemo(
+    () => generateCrossword(activeConfig.entries),
+    [activeConfig.entries],
+  );
+
+  function resetBoard() {
+    setInputs({});
+    setCheckedStatus({});
+    setSelectedCell(null);
+  }
+
+  function handleSelectPack(id: string) {
+    setSelectedPackId(id);
+    resetBoard();
+  }
+
+  function handleCellClick(r: number, c: number) {
+    if (!crossword.grid[r]?.[c]) return;
+    if (selectedCell && selectedCell.r === r && selectedCell.c === c) {
+      setDirection((d) => (d === 'across' ? 'down' : 'across'));
+    } else {
+      setSelectedCell({ r, c });
+    }
+  }
+
+  function moveSelection(r: number, c: number, dr: number, dc: number) {
+    let nr = r + dr;
+    let nc = c + dc;
+    while (
+      nr >= 0 &&
+      nr < crossword.rows &&
+      nc >= 0 &&
+      nc < crossword.cols
+    ) {
+      if (crossword.grid[nr][nc]) {
+        setSelectedCell({ r: nr, c: nc });
+        return;
+      }
+      nr += dr;
+      nc += dc;
+    }
+  }
+
+  function handleKeyDown(
+    e: KeyboardEvent<HTMLInputElement>,
+    r: number,
+    c: number,
+  ) {
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      moveSelection(r, c, 0, 1);
+      return;
+    }
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      moveSelection(r, c, 0, -1);
+      return;
+    }
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      moveSelection(r, c, 1, 0);
+      return;
+    }
+    if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      moveSelection(r, c, -1, 0);
+      return;
+    }
+    if (e.key === 'Backspace') {
+      e.preventDefault();
+      const key = `${r},${c}`;
+      if (inputs[key]) {
+        setInputs((prev) => ({ ...prev, [key]: '' }));
+      } else {
+        moveSelection(
+          r,
+          c,
+          direction === 'down' ? -1 : 0,
+          direction === 'across' ? -1 : 0,
+        );
+      }
+      return;
+    }
+
+    if (/^[a-zA-Z]$/.test(e.key)) {
+      e.preventDefault();
+      const upper = e.key.toUpperCase();
+      const key = `${r},${c}`;
+      setInputs((prev) => ({ ...prev, [key]: upper }));
+      setCheckedStatus((prev) => {
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
+      moveSelection(
+        r,
+        c,
+        direction === 'down' ? 1 : 0,
+        direction === 'across' ? 1 : 0,
+      );
+    }
+  }
+
+  function handleCheckAnswers() {
+    const nextStatus: Record<string, 'correct' | 'wrong'> = {};
+    let totalLetters = 0;
+    let correctLetters = 0;
+
+    for (let r = 0; r < crossword.rows; r += 1) {
+      for (let c = 0; c < crossword.cols; c += 1) {
+        const target = crossword.grid[r][c];
+        if (!target) continue;
+        totalLetters += 1;
+        const val = (inputs[`${r},${c}`] || '').toUpperCase();
+        if (val === target) {
+          nextStatus[`${r},${c}`] = 'correct';
+          correctLetters += 1;
+        } else if (val) {
+          nextStatus[`${r},${c}`] = 'wrong';
+        }
+      }
+    }
+
+    setCheckedStatus(nextStatus);
+
+    if (
+      mode === 'curated' &&
+      totalLetters > 0 &&
+      correctLetters === totalLetters &&
+      !isCompleted(activePack.id)
+    ) {
+      markComplete(activePack.id);
+    }
+  }
+
+  function handleRevealCell() {
+    if (!selectedCell) return;
+    const target = crossword.grid[selectedCell.r]?.[selectedCell.c];
+    if (!target) return;
+    const key = `${selectedCell.r},${selectedCell.c}`;
+    setInputs((prev) => ({ ...prev, [key]: target }));
+    setCheckedStatus((prev) => ({ ...prev, [key]: 'correct' }));
+  }
+
+  const allCorrect = useMemo(() => {
+    let count = 0;
+    for (let r = 0; r < crossword.rows; r += 1) {
+      for (let c = 0; c < crossword.cols; c += 1) {
+        const target = crossword.grid[r][c];
+        if (!target) continue;
+        count += 1;
+        if ((inputs[`${r},${c}`] || '').toUpperCase() !== target) {
+          return false;
+        }
+      }
+    }
+    return count > 0;
+  }, [crossword, inputs]);
+
+  const phaseInfo = PHASE_MAP[activeConfig.phase];
+
+  return (
+    <div className="space-y-6">
+      <div className="no-print flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="font-display text-3xl font-bold text-slate-900">
+            Crossword Puzzles
+          </h1>
+          <p className="mt-1 text-slate-600">
+            Designed for growing &amp; older learners (Phases 3–5). Solve online
+            with arrow keys or print with a separate Answer Key.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setMode('curated');
+              resetBoard();
+            }}
+            className={`rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
+              mode === 'curated'
+                ? 'bg-slate-900 text-white'
+                : 'bg-white border border-slate-200 text-slate-700 hover:bg-amber-50'
+            }`}
+          >
+            Curated Packs
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMode('custom');
+              resetBoard();
+            }}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
+              mode === 'custom'
+                ? 'bg-slate-900 text-white'
+                : 'bg-white border border-slate-200 text-slate-700 hover:bg-amber-50'
+            }`}
+          >
+            <Wand2 className="h-4 w-4" />
+            Custom Builder
+          </button>
+        </div>
+      </div>
+
+      {/* Controls */}
+      <div className="no-print rounded-2xl border border-amber-200/80 bg-white p-4 sm:p-5 shadow-sm space-y-4">
+        {mode === 'curated' ? (
+          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+            {CROSSWORD_PACKS.map((pack) => {
+              const active = pack.id === activePack.id;
+              const done = isCompleted(pack.id);
+              const pInfo = PHASE_MAP[pack.phase];
+              return (
+                <button
+                  key={pack.id}
+                  type="button"
+                  onClick={() => handleSelectPack(pack.id)}
+                  className={`text-left rounded-xl border p-3.5 transition-all ${
+                    active
+                      ? 'border-slate-900 bg-amber-50/70 ring-1 ring-slate-900'
+                      : 'border-slate-200 bg-white hover:border-amber-300'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className={`inline-block rounded-full border px-2 py-0.5 text-[11px] font-bold ${pInfo.badgeClass}`}
+                    >
+                      {pInfo.shortName} • {pInfo.ageRange}
+                    </span>
+                    {done && (
+                      <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+                    )}
+                  </div>
+                  <div className="mt-1.5 font-display font-bold text-slate-900">
+                    {pack.title}
+                  </div>
+                  <div className="text-xs text-slate-500 mt-0.5">
+                    {pack.description}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <div className="flex flex-col sm:flex-row gap-3 sm:items-end">
+              <div className="flex-1">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+                  Puzzle Title
+                </label>
+                <input
+                  type="text"
+                  value={customTitle}
+                  onChange={(e) => setCustomTitle(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  setCustomEntries((prev) => [...prev, { word: '', clue: '' }])
+                }
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                <Plus className="h-4 w-4" />
+                Add Word
+              </button>
+            </div>
+
+            <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+              {customEntries.map((entry, idx) => (
+                <div key={idx} className="flex gap-2 items-center">
+                  <input
+                    type="text"
+                    value={entry.word}
+                    placeholder="WORD"
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setCustomEntries((prev) =>
+                        prev.map((item, i) =>
+                          i === idx ? { ...item, word: val } : item,
+                        ),
+                      );
+                    }}
+                    className="w-36 rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm font-mono uppercase"
+                  />
+                  <input
+                    type="text"
+                    value={entry.clue}
+                    placeholder="Clue description..."
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setCustomEntries((prev) =>
+                        prev.map((item, i) =>
+                          i === idx ? { ...item, clue: val } : item,
+                        ),
+                      );
+                    }}
+                    className="flex-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm"
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setCustomEntries((prev) =>
+                        prev.filter((_, i) => i !== idx),
+                      )
+                    }
+                    className="p-1.5 text-slate-400 hover:text-rose-600"
+                    aria-label="Remove word"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleCheckAnswers}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#2A9D8F] px-3.5 py-2 text-sm font-semibold text-white hover:bg-[#238579]"
+            >
+              <CheckCircle2 className="h-4 w-4" />
+              Check Answers
+            </button>
+            <button
+              type="button"
+              onClick={handleRevealCell}
+              disabled={!selectedCell}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+            >
+              <Eye className="h-4 w-4" />
+              Reveal Letter
+            </button>
+            <button
+              type="button"
+              onClick={resetBoard}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              <RotateCcw className="h-4 w-4" />
+              Clear
+            </button>
+            <span className="text-xs font-semibold text-slate-500 ml-1">
+              Typing: <strong className="uppercase">{direction}</strong> (click
+              cell again to toggle)
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={includeAnswerKey}
+                onChange={(e) => setIncludeAnswerKey(e.target.checked)}
+                className="rounded border-slate-300"
+              />
+              Answer Key on Page 2
+            </label>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-2 rounded-xl bg-[#E85D4A] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#d64c3a]"
+            >
+              <Printer className="h-4 w-4" />
+              Print Crossword
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {allCorrect && (
+        <div className="no-print flex items-center gap-2.5 rounded-2xl border border-emerald-300 bg-emerald-50 p-4 text-emerald-900">
+          <Sparkles className="h-5 w-5 text-emerald-600 shrink-0" />
+          <div className="font-display font-bold">
+            Crossword complete! Every letter is correct!
+          </div>
+        </div>
+      )}
+
+      {/* Printable Crossword Sheet */}
+      <section className="print-clean-card rounded-2xl border border-slate-200 bg-white p-5 sm:p-8 shadow-sm">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-4 mb-6">
+          <div>
+            <div className="flex items-center gap-2 mb-1">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                KBS Learn • Crossword Puzzle
+              </span>
+              <span
+                className={`rounded-full border px-2 py-0.5 text-[11px] font-bold ${phaseInfo.badgeClass}`}
+              >
+                {phaseInfo.shortName} ({phaseInfo.ageRange})
+              </span>
+            </div>
+            <h2 className="font-display text-2xl font-bold text-slate-900">
+              {activeConfig.title}
+            </h2>
+          </div>
+
+          <div className="text-sm text-slate-600 space-y-1 min-w-[190px]">
+            <div>Name: _______________________</div>
+            <div>Date: ________________________</div>
+          </div>
+        </div>
+
+        <div className="grid gap-8 lg:grid-cols-[auto_1fr] items-start">
+          {/* Crossword Grid */}
+          <div className="overflow-x-auto flex justify-center">
+            <div
+              className="inline-grid gap-0.5 bg-slate-900 p-1 rounded-lg"
+              style={{
+                gridTemplateColumns: `repeat(${crossword.cols}, minmax(0, 1fr))`,
+              }}
+            >
+              {crossword.grid.map((row, r) =>
+                row.map((letter, c) => {
+                  const key = `${r},${c}`;
+                  if (!letter) {
+                    return (
+                      <div
+                        key={key}
+                        className="h-8 w-8 sm:h-9 sm:w-9 bg-slate-900"
+                      />
+                    );
+                  }
+
+                  const num = crossword.cellNumbers[r][c];
+                  const isSelected =
+                    selectedCell?.r === r && selectedCell?.c === c;
+                  const status = checkedStatus[key];
+
+                  return (
+                    <div
+                      key={key}
+                      onClick={() => handleCellClick(r, c)}
+                      className={`relative h-8 w-8 sm:h-9 sm:w-9 bg-white flex items-center justify-center cursor-pointer ${
+                        isSelected
+                          ? 'ring-2 ring-inset ring-amber-500 bg-amber-50'
+                          : status === 'correct'
+                            ? 'bg-emerald-50'
+                            : status === 'wrong'
+                              ? 'bg-rose-50'
+                              : ''
+                      }`}
+                    >
+                      {num !== null && (
+                        <span className="absolute top-0.5 left-0.5 text-[9px] font-bold leading-none text-slate-600 pointer-events-none">
+                          {num}
+                        </span>
+                      )}
+                      <input
+                        type="text"
+                        maxLength={1}
+                        value={inputs[key] || ''}
+                        onFocus={() => setSelectedCell({ r, c })}
+                        onKeyDown={(e) => handleKeyDown(e, r, c)}
+                        onChange={() => {}}
+                        aria-label={`Row ${r + 1} Column ${c + 1}`}
+                        className="h-full w-full bg-transparent text-center font-display text-sm sm:text-base font-bold uppercase text-slate-900 focus:outline-none pt-1"
+                      />
+                    </div>
+                  );
+                }),
+              )}
+            </div>
+          </div>
+
+          {/* Clues */}
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+            <div>
+              <h3 className="font-display text-sm font-bold uppercase tracking-wider text-slate-700 border-b border-slate-200 pb-1.5 mb-2.5">
+                Across
+              </h3>
+              <ol className="space-y-1.5 text-sm text-slate-700">
+                {crossword.acrossClues.map((clue) => (
+                  <li key={`a-${clue.number}`} className="flex gap-2">
+                    <span className="font-display font-bold text-slate-900 w-6 shrink-0">
+                      {clue.number}.
+                    </span>
+                    <span>
+                      {clue.clue}{' '}
+                      <span className="text-xs text-slate-400">
+                        ({clue.word.length})
+                      </span>
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+
+            <div>
+              <h3 className="font-display text-sm font-bold uppercase tracking-wider text-slate-700 border-b border-slate-200 pb-1.5 mb-2.5">
+                Down
+              </h3>
+              <ol className="space-y-1.5 text-sm text-slate-700">
+                {crossword.downClues.map((clue) => (
+                  <li key={`d-${clue.number}`} className="flex gap-2">
+                    <span className="font-display font-bold text-slate-900 w-6 shrink-0">
+                      {clue.number}.
+                    </span>
+                    <span>
+                      {clue.clue}{' '}
+                      <span className="text-xs text-slate-400">
+                        ({clue.word.length})
+                      </span>
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Printable Answer Key */}
+      {includeAnswerKey && (
+        <section className="hidden print-only print-page-break rounded-2xl border border-slate-300 bg-white p-6">
+          <div className="border-b border-slate-200 pb-3 mb-5">
+            <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              KBS Learn • Answer Key
+            </div>
+            <h2 className="font-display text-xl font-bold text-slate-900">
+              {activeConfig.title} — Solution
+            </h2>
+          </div>
+
+          <div className="flex justify-center">
+            <div
+              className="inline-grid gap-0.5 bg-slate-900 p-1"
+              style={{
+                gridTemplateColumns: `repeat(${crossword.cols}, minmax(0, 1fr))`,
+              }}
+            >
+              {crossword.grid.map((row, r) =>
+                row.map((letter, c) =>
+                  letter ? (
+                    <div
+                      key={`ak-${r}-${c}`}
+                      className="relative h-7 w-7 bg-white flex items-center justify-center font-display text-xs font-bold text-slate-900"
+                    >
+                      {crossword.cellNumbers[r][c] !== null && (
+                        <span className="absolute top-0.5 left-0.5 text-[8px] text-slate-500 leading-none">
+                          {crossword.cellNumbers[r][c]}
+                        </span>
+                      )}
+                      {letter}
+                    </div>
+                  ) : (
+                    <div key={`ak-${r}-${c}`} className="h-7 w-7 bg-slate-900" />
+                  ),
+                ),
+              )}
+            </div>
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
+
+export default CrosswordsPage;

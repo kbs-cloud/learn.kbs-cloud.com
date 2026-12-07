@@ -1,0 +1,105 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Lexend', system-ui, -apple-system, sans-serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #fdfbf7;
+    color: #1e293b;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+.dyslexia-friendly {
+  font-family: 'Lexend', system-ui, sans-serif !important;
+  letter-spacing: 0.04em;
+  word-spacing: 0.12em;
+  line-height: 1.9;
+}
+
+.learn-card { @apply rounded-2xl border border-amber-200/70 bg-white p-5 shadow-sm sm:p-6; }
+.learn-profiles p { @apply my-2 text-sm text-slate-600; }
+.learn-profiles label { @apply grid min-w-0 gap-1 text-sm font-semibold text-slate-700; }
+.learn-profiles input, .learn-profiles select { @apply min-w-0 max-w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm; }
+.learn-profiles input[inputmode=numeric] { width: 9rem; }
+.learn-profiles button, .learn-primary { @apply inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-bold hover:bg-amber-50 disabled:opacity-50; }
+.learn-profiles .learn-primary { @apply border-teal-800 bg-teal-800 text-white hover:bg-teal-900; }
+.learn-profiles details { @apply border-t border-slate-200 pt-3; }
+.learn-profiles summary { @apply cursor-pointer py-1 font-semibold; }
+
+@media print {
+  @page {
+    margin: 0.5in;
+    size: auto;
+  }
+
+  @page booklet {
+    size: landscape;
+    margin: 0.35in;
+  }
+
+  .print-booklet-sheet {
+    page: booklet;
+    break-after: page;
+    page-break-after: always;
+  }
+
+  .print-portrait-sheet {
+    break-after: page;
+    page-break-after: always;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .no-print,
+  header,
+  footer,
+  nav {
+    display: none !important;
+  }
+
+  main {
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: 100% !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-page-break {
+    break-before: page;
+    page-break-before: always;
+  }
+
+  .print-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-clean-card {
+    box-shadow: none !important;
+    border-color: #cbd5e1 !important;
+    background: #ffffff !important;
+  }
+}

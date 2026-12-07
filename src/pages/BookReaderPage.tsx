@@ -1,0 +1,698 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookOpen,
+  CheckCircle2,
+  Heart,
+  Printer,
+  Scissors,
+  Type,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
+import { BookIllustration } from '../components/BookIllustration';
+import { BOOKS } from '../data/books';
+import { PHASE_MAP } from '../data/phases';
+import { useProgress } from '../hooks/useProgress';
+import {
+  buildBookLogicalPages,
+  buildSaddleStitchSheets,
+  type BookletLogicalPage,
+} from '../utils/bookletImposition';
+
+function renderHighlightedText(text: string, highlightWords?: string[]) {
+  if (!highlightWords || highlightWords.length === 0) return text;
+  const escaped = highlightWords.map((w) =>
+    w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
+  );
+  const regex = new RegExp(`\\b(${escaped.join('|')})\\b`, 'gi');
+  const parts = text.split(regex);
+  return parts.map((part, idx) => {
+    const isMatch = highlightWords.some(
+      (w) => w.toLowerCase() === part.toLowerCase(),
+    );
+    return isMatch ? (
+      <mark
+        key={idx}
+        className="rounded bg-amber-200/70 px-1 py-0.5 font-semibold text-slate-900"
+      >
+        {part}
+      </mark>
+    ) : (
+      <span key={idx}>{part}</span>
+    );
+  });
+}
+
+function BookletLogicalPageView({
+  item,
+  compact,
+}: {
+  item: BookletLogicalPage;
+  compact: boolean;
+}) {
+  const { book } = item;
+  const pInfo = PHASE_MAP[book.phase];
+
+  if (item.kind === 'cover') {
+    return (
+      <div className="flex h-full flex-col justify-between rounded-xl border-2 border-slate-800 bg-white p-5">
+        <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-600">
+          <span>KBS Learn • {pInfo.shortName}</span>
+          <span>{book.readingLevel} • {book.ageRange}</span>
+        </div>
+
+        <div className="my-3 text-center space-y-2">
+          <h2 className="font-display text-2xl font-bold text-slate-900 leading-tight">
+            {book.title}
+          </h2>
+          <p className="text-sm text-slate-600">{book.subtitle}</p>
+        </div>
+
+        <div className="mx-auto w-full max-w-[260px] aspect-[400/260]">
+          <BookIllustration
+            illustrationKey={book.coverIllustrationKey}
+            className="h-full w-full"
+          />
+        </div>
+
+        <div className="mt-4 border-t border-slate-300 pt-3 text-xs text-slate-700">
+          <div>This book belongs to: __________________________________</div>
+        </div>
+      </div>
+    );
+  }
+
+  if (item.kind === 'story') {
+    return (
+      <div className="flex h-full flex-col justify-between rounded-xl border border-slate-300 bg-white p-5">
+        <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+          <span>{book.title}</span>
+          <span>{book.category}</span>
+        </div>
+
+        <div
+          className={`mx-auto w-full ${compact ? 'max-w-[240px]' : 'max-w-[340px]'} aspect-[400/260] my-2`}
+        >
+          <BookIllustration
+            illustrationKey={item.page.illustrationKey}
+            className="h-full w-full"
+          />
+        </div>
+
+        <div className="space-y-1.5">
+          <p
+            className={`font-display text-slate-900 leading-relaxed ${
+              compact ? 'text-sm' : 'text-lg'
+            }`}
+          >
+            {item.page.text}
+          </p>
+          {item.page.caption && (
+            <p className="text-xs italic text-slate-500">{item.page.caption}</p>
+          )}
+        </div>
+
+        <div className="mt-2 text-right text-xs font-bold text-slate-500">
+          Page {item.page.pageNumber}
+        </div>
+      </div>
+    );
+  }
+
+  if (item.kind === 'vocab') {
+    return (
+      <div className="flex h-full flex-col justify-between rounded-xl border border-slate-300 bg-white p-5">
+        <div className="space-y-3">
+          <h3 className="font-display text-base font-bold text-slate-900 border-b border-slate-200 pb-1">
+            Words to Know
+          </h3>
+          <ul className="space-y-1.5 text-xs text-slate-800">
+            {book.vocabulary.map((v) => (
+              <li key={v.word}>
+                <strong className="font-display">{v.word}:</strong>{' '}
+                {v.definition}
+              </li>
+            ))}
+          </ul>
+
+          <h3 className="font-display text-base font-bold text-slate-900 border-b border-slate-200 pb-1 pt-2">
+            Talk About the Story
+          </h3>
+          <ol className="list-decimal pl-4 space-y-1 text-xs text-slate-800">
+            {book.comprehensionQuestions.map((q, i) => (
+              <li key={i}>{q}</li>
+            ))}
+          </ol>
+        </div>
+
+        <div className="text-right text-xs font-bold text-slate-500">
+          Activity Page
+        </div>
+      </div>
+    );
+  }
+
+  if (item.kind === 'activity') {
+    return (
+      <div className="flex h-full flex-col justify-between rounded-xl border border-slate-300 bg-white p-5">
+        <div className="space-y-2">
+          <h3 className="font-display text-base font-bold text-slate-900">
+            Draw Your Favorite Part!
+          </h3>
+          <p className="text-xs text-slate-600">
+            Sketch a scene from &ldquo;{book.title}&rdquo; below and write one
+            sentence about it.
+          </p>
+        </div>
+
+        <div className="my-3 flex-1 min-h-[160px] rounded-xl border-2 border-dashed border-slate-300" />
+
+        <div className="space-y-2 text-xs text-slate-400">
+          <div className="border-b border-slate-300 pb-3" />
+          <div className="border-b border-slate-300 pb-3" />
+        </div>
+      </div>
+    );
+  }
+
+  // Back Cover
+  return (
+    <div className="flex h-full flex-col justify-between rounded-xl border-2 border-slate-800 bg-white p-5 text-center">
+      <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
+        KBS Learn Free Printable Library
+      </div>
+
+      <div className="space-y-3 my-auto">
+        <div className="font-display text-lg font-bold text-slate-900">
+          Great Job Reading!
+        </div>
+        <p className="text-xs text-slate-600 max-w-xs mx-auto">
+          Color a star each time you read this book:
+        </p>
+        <div className="flex justify-center gap-3 text-2xl text-slate-400">
+          <span>☆</span>
+          <span>☆</span>
+          <span>☆</span>
+          <span>☆</span>
+          <span>☆</span>
+        </div>
+      </div>
+
+      <div className="border-t border-slate-200 pt-3 text-[11px] text-slate-500">
+        <div>learn.kbs-cloud.com</div>
+        <div>Free educational books, worksheets &amp; puzzles</div>
+      </div>
+    </div>
+  );
+}
+
+export function BookReaderPage() {
+  const { slug } = useParams<{ slug: string }>();
+  const book = useMemo(
+    () => BOOKS.find((b) => b.slug === slug) ?? BOOKS[0],
+    [slug],
+  );
+
+  // Page index: 0..book.pages.length-1 are story pages; book.pages.length is the end screen
+  const [pageIndex, setPageIndex] = useState(0);
+  const [fontSize, setFontSize] = useState<'normal' | 'large'>('normal');
+  const [dyslexiaMode, setDyslexiaMode] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
+
+  // Print options
+  const [printMode, setPrintMode] = useState<'booklet' | 'portrait' | 'guide'>(
+    'booklet',
+  );
+  const [showPrintPanel, setShowPrintPanel] = useState(false);
+
+  const { writable, isCompleted, toggleComplete, isFavorite, toggleFavorite } =
+    useProgress();
+
+  const speechSupported =
+    typeof window !== 'undefined' && 'speechSynthesis' in window;
+
+  useEffect(() => {
+    setPageIndex(0);
+    if (speechSupported) {
+      window.speechSynthesis.cancel();
+      setSpeaking(false);
+    }
+  }, [book.id, speechSupported]);
+
+  useEffect(() => {
+    return () => {
+      if (speechSupported) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, [speechSupported]);
+
+  const logicalPages = useMemo(() => buildBookLogicalPages(book), [book]);
+  const bookletSheets = useMemo(
+    () => buildSaddleStitchSheets(logicalPages),
+    [logicalPages],
+  );
+
+  const isEndScreen = pageIndex >= book.pages.length;
+  const currentPage = !isEndScreen ? book.pages[pageIndex] : null;
+  const pInfo = PHASE_MAP[book.phase];
+
+  function handleSpeak(text: string) {
+    if (!speechSupported) return;
+    window.speechSynthesis.cancel();
+    if (speaking) {
+      setSpeaking(false);
+      return;
+    }
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.rate = 0.92;
+    utterance.onend = () => setSpeaking(false);
+    utterance.onerror = () => setSpeaking(false);
+    setSpeaking(true);
+    window.speechSynthesis.speak(utterance);
+  }
+
+  function triggerPrint(targetMode: 'booklet' | 'portrait' | 'guide') {
+    setPrintMode(targetMode);
+    setTimeout(() => {
+      window.print();
+    }, 60);
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Top Action Bar (Hidden in Print) */}
+      <div className="no-print flex flex-wrap items-center justify-between gap-3">
+        <Link
+          to="/books"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-slate-900"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Back to Books
+        </Link>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={!writable}
+            onClick={() => toggleFavorite(book.id)}
+            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold ${
+              isFavorite(book.id)
+                ? 'border-rose-300 bg-rose-50 text-rose-700'
+                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+            }`}
+          >
+            <Heart
+              className={`h-3.5 w-3.5 ${isFavorite(book.id) ? 'fill-rose-500 text-rose-500' : ''}`}
+            />
+            Favorite
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setDyslexiaMode((v) => !v)}
+            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold ${
+              dyslexiaMode
+                ? 'border-slate-900 bg-slate-900 text-white'
+                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+            }`}
+          >
+            <Type className="h-3.5 w-3.5" />
+            Dyslexia-Friendly
+          </button>
+
+          <button
+            type="button"
+            onClick={() =>
+              setFontSize((s) => (s === 'normal' ? 'large' : 'normal'))
+            }
+            className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            Text: {fontSize === 'normal' ? 'Standard' : 'Large'}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowPrintPanel((v) => !v)}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#E85D4A] px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-[#d64c3a]"
+          >
+            <Printer className="h-3.5 w-3.5" />
+            Print / Make Booklet
+          </button>
+        </div>
+      </div>
+
+      {/* Print & Booklet Assembly Panel (Hidden in Print) */}
+      {showPrintPanel && (
+        <section className="no-print rounded-2xl border border-amber-300 bg-amber-50/80 p-5 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <h2 className="font-display text-lg font-bold text-slate-900 flex items-center gap-2">
+                <Scissors className="h-5 w-5 text-[#E85D4A]" />
+                Print &amp; Assemble &ldquo;{book.title}&rdquo;
+              </h2>
+              <p className="text-xs text-slate-700 mt-0.5">
+                {logicalPages.length} total booklet pages ({bookletSheets.length}{' '}
+                double-sided landscape sheets).
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => triggerPrint('booklet')}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+              >
+                <Printer className="h-4 w-4" />
+                Print Foldable Booklet (Double-Sided)
+              </button>
+              <button
+                type="button"
+                onClick={() => triggerPrint('portrait')}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+              >
+                Full-Page (Single-Sided)
+              </button>
+              <button
+                type="button"
+                onClick={() => triggerPrint('guide')}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400 bg-white px-3.5 py-2 text-xs font-semibold text-amber-950 hover:bg-amber-100"
+              >
+                Print Assembly Guide Only
+              </button>
+            </div>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-4 text-xs text-slate-800">
+            <div className="rounded-xl bg-white p-3 border border-amber-200">
+              <strong className="block font-display text-slate-900 mb-1">
+                Step 1: Printer Settings
+              </strong>
+              Choose <strong>Layout: Landscape</strong>,{' '}
+              <strong>Two-Sided: Flip on Short Edge</strong>, and{' '}
+              <strong>Scale: 100%</strong>. (If your printer has no duplex,
+              choose <em>Full-Page Single-Sided</em> instead!)
+            </div>
+            <div className="rounded-xl bg-white p-3 border border-amber-200">
+              <strong className="block font-display text-slate-900 mb-1">
+                Step 2: Stack Sheets
+              </strong>
+              Keep the printed sheets in the exact order they came out, with the
+              Front Cover facing outward on the bottom/back of the stack.
+            </div>
+            <div className="rounded-xl bg-white p-3 border border-amber-200">
+              <strong className="block font-display text-slate-900 mb-1">
+                Step 3: Fold in Half
+              </strong>
+              Fold the entire stack neatly in half along the dashed center
+              fold line so the Front Cover is on top.
+            </div>
+            <div className="rounded-xl bg-white p-3 border border-amber-200">
+              <strong className="block font-display text-slate-900 mb-1">
+                Step 4: Staple or Tie
+              </strong>
+              Staple twice along the center spine markers—or punch 2 holes
+              through the fold and tie with yarn!
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Interactive On-Screen Reader (Hidden in Print) */}
+      <div className="no-print rounded-3xl border border-amber-200/80 bg-white p-5 sm:p-8 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4 mb-6">
+          <div>
+            <div className="flex items-center gap-2">
+              <span
+                className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${pInfo.badgeClass}`}
+              >
+                {pInfo.shortName} • {book.readingLevel}
+              </span>
+              <span className="text-xs font-semibold text-slate-500">
+                {book.category} • {book.ageRange}
+              </span>
+            </div>
+            <h1 className="mt-1 font-display text-2xl sm:text-3xl font-bold text-slate-900">
+              {book.title}
+            </h1>
+          </div>
+
+          <div className="text-xs font-bold text-slate-500">
+            {isEndScreen
+              ? 'Vocabulary & Review'
+              : `Page ${pageIndex + 1} of ${book.pages.length}`}
+          </div>
+        </div>
+
+        {!isEndScreen && currentPage ? (
+          <div className="grid gap-8 md:grid-cols-2 items-center">
+            <div className="aspect-[400/260] w-full rounded-2xl border border-slate-100 bg-amber-50/40 p-4">
+              <BookIllustration
+                illustrationKey={currentPage.illustrationKey}
+                className="h-full w-full"
+              />
+            </div>
+
+            <div className="space-y-5">
+              <p
+                className={`text-slate-900 leading-relaxed ${
+                  dyslexiaMode ? 'dyslexia-friendly' : 'font-display'
+                } ${
+                  fontSize === 'large'
+                    ? 'text-xl sm:text-2xl'
+                    : 'text-lg sm:text-xl'
+                }`}
+              >
+                {renderHighlightedText(
+                  currentPage.text,
+                  currentPage.highlightWords,
+                )}
+              </p>
+
+              {currentPage.caption && (
+                <p className="text-sm italic text-slate-500">
+                  {currentPage.caption}
+                </p>
+              )}
+
+              {speechSupported && (
+                <button
+                  type="button"
+                  onClick={() => handleSpeak(currentPage.text)}
+                  className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-amber-50"
+                >
+                  {speaking ? (
+                    <>
+                      <VolumeX className="h-4 w-4 text-[#E85D4A]" />
+                      Stop Reading
+                    </>
+                  ) : (
+                    <>
+                      <Volume2 className="h-4 w-4 text-[#2A9D8F]" />
+                      Read Aloud
+                    </>
+                  )}
+                </button>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-6">
+            <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div>
+                <h2 className="font-display text-xl font-bold text-emerald-950">
+                  You finished &ldquo;{book.title}&rdquo;!
+                </h2>
+                <p className="text-sm text-emerald-800 mt-0.5">
+                  Review the key words and talk through the questions below.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={!writable}
+                onClick={() => toggleComplete(book.id)}
+                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold ${
+                  isCompleted(book.id)
+                    ? 'bg-emerald-600 text-white'
+                    : 'bg-white border border-emerald-300 text-emerald-900 hover:bg-emerald-100'
+                }`}
+              >
+                <CheckCircle2 className="h-4 w-4" />
+                {isCompleted(book.id) ? 'Completed!' : 'Mark Book Complete'}
+              </button>
+            </div>
+
+            <div className="grid gap-6 md:grid-cols-2">
+              <div className="rounded-2xl border border-slate-200 p-5 space-y-3">
+                <h3 className="font-display text-lg font-bold text-slate-900 flex items-center gap-2">
+                  <BookOpen className="h-5 w-5 text-[#E85D4A]" />
+                  Vocabulary Words
+                </h3>
+                <dl className="space-y-2.5 text-sm">
+                  {book.vocabulary.map((v) => (
+                    <div key={v.word}>
+                      <dt className="font-display font-bold text-slate-900">
+                        {v.word}
+                      </dt>
+                      <dd className="text-slate-600">{v.definition}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+
+              <div className="rounded-2xl border border-slate-200 p-5 space-y-3">
+                <h3 className="font-display text-lg font-bold text-slate-900">
+                  Comprehension Check
+                </h3>
+                <ol className="list-decimal pl-5 space-y-2 text-sm text-slate-700">
+                  {book.comprehensionQuestions.map((q, idx) => (
+                    <li key={idx}>{q}</li>
+                  ))}
+                </ol>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Navigation Controls */}
+        <div className="mt-8 flex items-center justify-between border-t border-slate-100 pt-5">
+          <button
+            type="button"
+            disabled={pageIndex === 0}
+            onClick={() => setPageIndex((i) => Math.max(0, i - 1))}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Previous
+          </button>
+
+          <div className="hidden sm:flex items-center gap-1.5">
+            {book.pages.map((_, idx) => (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => setPageIndex(idx)}
+                aria-label={`Go to page ${idx + 1}`}
+                className={`h-2.5 rounded-full transition-all ${
+                  pageIndex === idx
+                    ? 'w-6 bg-[#E85D4A]'
+                    : 'w-2.5 bg-slate-300 hover:bg-slate-400'
+                }`}
+              />
+            ))}
+            <button
+              type="button"
+              onClick={() => setPageIndex(book.pages.length)}
+              aria-label="Go to review page"
+              className={`h-2.5 rounded-full transition-all ${
+                isEndScreen
+                  ? 'w-6 bg-[#2A9D8F]'
+                  : 'w-2.5 bg-slate-300 hover:bg-slate-400'
+              }`}
+            />
+          </div>
+
+          <button
+            type="button"
+            disabled={isEndScreen}
+            onClick={() =>
+              setPageIndex((i) => Math.min(book.pages.length, i + 1))
+            }
+            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-40"
+          >
+            {pageIndex === book.pages.length - 1 ? 'Finish & Review' : 'Next'}
+            <ArrowRight className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* PRINT-ONLY OUTPUT */}
+      <div className="hidden print-only">
+        {printMode === 'booklet' &&
+          bookletSheets.map((sheet) => (
+            <div key={sheet.sheetIndex}>
+              {/* Front Side */}
+              <div className="print-booklet-sheet relative grid grid-cols-2 gap-6 h-[7.2in]">
+                <div className="pointer-events-none absolute inset-y-0 left-1/2 -translate-x-1/2 border-l border-dashed border-slate-400 flex flex-col justify-around items-center py-12">
+                  <span className="bg-white px-1 text-[9px] text-slate-400 -rotate-90">
+                    STAPLE
+                  </span>
+                  <span className="bg-white px-1 text-[9px] text-slate-400 -rotate-90">
+                    STAPLE
+                  </span>
+                </div>
+                <BookletLogicalPageView item={sheet.front.left} compact />
+                <BookletLogicalPageView item={sheet.front.right} compact />
+              </div>
+
+              {/* Back Side */}
+              <div className="print-booklet-sheet relative grid grid-cols-2 gap-6 h-[7.2in]">
+                <div className="pointer-events-none absolute inset-y-0 left-1/2 -translate-x-1/2 border-l border-dashed border-slate-400" />
+                <BookletLogicalPageView item={sheet.back.left} compact />
+                <BookletLogicalPageView item={sheet.back.right} compact />
+              </div>
+            </div>
+          ))}
+
+        {printMode === 'portrait' &&
+          logicalPages.map((item) => (
+            <div
+              key={item.logicalPageNumber}
+              className="print-portrait-sheet h-[9.4in] pl-4 border-l-2 border-dotted border-slate-300"
+            >
+              <BookletLogicalPageView item={item} compact={false} />
+            </div>
+          ))}
+
+        {printMode === 'guide' && (
+          <div className="p-6 border border-slate-300 rounded-2xl space-y-5">
+            <div className="border-b border-slate-200 pb-3">
+              <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                KBS Learn • Booklet Assembly Guide
+              </div>
+              <h2 className="font-display text-2xl font-bold text-slate-900">
+                How to Print, Fold &amp; Staple &ldquo;{book.title}&rdquo;
+              </h2>
+            </div>
+
+            <ol className="list-decimal pl-5 space-y-3 text-sm text-slate-800">
+              <li>
+                <strong>Print Settings:</strong> Select{' '}
+                <em>Print Foldable Booklet (Double-Sided)</em>. In your
+                browser&apos;s print dialog, choose <strong>Landscape</strong>{' '}
+                orientation, enable <strong>Two-Sided / Duplex</strong>, and
+                select <strong>Flip on Short Edge</strong> at{' '}
+                <strong>100% scale</strong>.
+              </li>
+              <li>
+                <strong>Single-Sided Alternative:</strong> If your printer does
+                not support double-sided printing, use{' '}
+                <em>Full-Page (Single-Sided)</em> mode and staple along the
+                left-hand dotted margin.
+              </li>
+              <li>
+                <strong>Stack &amp; Fold:</strong> Keep the double-sided sheets
+                in order. Fold the stack in half along the dashed center line so
+                the Front Cover faces outward.
+              </li>
+              <li>
+                <strong>Bind the Spine:</strong> Place 2 staples directly on
+                the center fold marks, or punch 2 holes through the fold and
+                tie with yarn or ribbon.
+              </li>
+            </ol>
+
+            <div className="text-xs text-slate-500 pt-4 border-t border-slate-200">
+              learn.kbs-cloud.com — Free Public Educational Resources
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default BookReaderPage;

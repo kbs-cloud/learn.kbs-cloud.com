@@ -1,0 +1,15 @@
+/data/
+node_modules/
+/dist/
+/dist-server/
+
+.env
+.env.*
+!/.env.example
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal
+*.log
+*.tsbuildinfo
+__pycache__/
