@@ -25,14 +25,16 @@ function shuffleCards(cards: Flashcard[]): Flashcard[] {
 
 export function FlashcardPractice({
   initialPhase = 'all',
+  focusedDeck,
 }: {
   initialPhase?: PhaseId | 'all';
+  focusedDeck?: FlashcardDeck;
 }) {
   const [selectedPhase, setSelectedPhase] = useState<PhaseId | 'all'>(initialPhase);
-  const [selectedDeck, setSelectedDeck] = useState<FlashcardDeck | null>(null);
+  const [selectedDeck, setSelectedDeck] = useState<FlashcardDeck | null>(focusedDeck ?? null);
   const [isShuffled, setIsShuffled] = useState(false);
 
-  const [studyCards, setStudyCards] = useState<Flashcard[]>([]);
+  const [studyCards, setStudyCards] = useState<Flashcard[]>(focusedDeck?.cards ?? []);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
   const [gotItCount, setGotItCount] = useState(0);
@@ -147,7 +149,7 @@ export function FlashcardPractice({
     if (!selectedDeck || isSummary) return;
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.code !== 'Space') return;
+      if (e.defaultPrevented || e.code !== 'Space') return;
       const target = e.target as HTMLElement | null;
       const tag = target?.tagName;
       if (tag === 'BUTTON' || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
@@ -281,17 +283,17 @@ export function FlashcardPractice({
   return (
     <div className="space-y-5">
       {/* Top Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <button
+      <div className="flex flex-wrap items-center gap-3">
+        {!focusedDeck && <button
           type="button"
           onClick={handleBackToDecks}
           className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-slate-900 px-3 py-1.5 rounded-lg hover:bg-slate-100 transition cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           All Decks
-        </button>
+        </button>}
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="ml-auto flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={handleToggleShuffle}
@@ -383,13 +385,13 @@ export function FlashcardPractice({
             >
               Restart Deck
             </button>
-            <button
+            {!focusedDeck && <button
               type="button"
               onClick={handleBackToDecks}
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition cursor-pointer"
             >
               Choose Another Deck
-            </button>
+            </button>}
           </div>
         </div>
       ) : (

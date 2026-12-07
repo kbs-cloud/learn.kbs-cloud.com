@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { BookIllustration } from '../components/BookIllustration';
 import { BOOKS } from '../data/books';
+import { MINI_PATHWAYS } from '../data/miniPathways';
 import { PHASE_MAP } from '../data/phases';
 import { useProgress } from '../hooks/useProgress';
 import {
@@ -215,6 +216,10 @@ export function BookReaderPage() {
     () => BOOKS.find((b) => b.slug === slug) ?? BOOKS[0],
     [slug],
   );
+  const { state } = useLocation();
+  const pathway = MINI_PATHWAYS.find((entry) =>
+    entry.id === state?.miniPathwayId && entry.steps.some((step) => step.kind === 'book' && step.book.id === book.id),
+  );
 
   // Page index: 0..book.pages.length-1 are story pages; book.pages.length is the end screen
   const [pageIndex, setPageIndex] = useState(0);
@@ -287,11 +292,11 @@ export function BookReaderPage() {
       {/* Top Action Bar (Hidden in Print) */}
       <div className="no-print flex flex-wrap items-center justify-between gap-3">
         <Link
-          to="/books"
+          to={pathway ? `/pathways/${pathway.id}` : '/books'}
           className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-slate-900"
         >
           <ArrowLeft className="h-4 w-4" />
-          Back to Books
+          Back to {pathway?.title ?? 'Books'}
         </Link>
 
         <div className="flex flex-wrap items-center gap-2">

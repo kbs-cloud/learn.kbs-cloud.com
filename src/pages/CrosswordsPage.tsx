@@ -1,4 +1,5 @@
 import { useMemo, useState, type KeyboardEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   CheckCircle2,
   Eye,
@@ -15,10 +16,14 @@ import { useProgress } from '../hooks/useProgress';
 import { generateCrossword } from '../utils/crosswordGenerator';
 
 export function CrosswordsPage() {
+  const [params] = useSearchParams();
+  const initialPackId = CROSSWORD_PACKS.find(({ id }) => id === params.get('pack'))?.id ?? CROSSWORD_PACKS[0].id;
+  return <CrosswordsStudio key={initialPackId} initialPackId={initialPackId} />;
+}
+
+function CrosswordsStudio({ initialPackId }: { initialPackId: string }) {
   const [mode, setMode] = useState<'curated' | 'custom'>('curated');
-  const [selectedPackId, setSelectedPackId] = useState<string>(
-    CROSSWORD_PACKS[0].id,
-  );
+  const [selectedPackId, setSelectedPackId] = useState(initialPackId);
 
   // Custom crossword builder
   const [customTitle, setCustomTitle] = useState('My Custom Crossword');

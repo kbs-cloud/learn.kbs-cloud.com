@@ -1,0 +1,158 @@
+import { useState, type FormEvent } from 'react';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { FlashcardPractice } from '../components/practice/FlashcardPractice';
+import { QuickQuizStudio } from '../components/practice/QuickQuizStudio';
+import { WordScrambleLab } from '../components/practice/WordScrambleLab';
+import { FLASHCARD_DECKS } from '../data/flashcards';
+import { PHASES, PHASE_MAP } from '../data/phases';
+import { QUIZ_PACKS } from '../data/quizPacks';
+import { SPELLING_PACKS } from '../data/spellingPacks';
+import { getAssignedPracticeSets } from '../profiles/storage';
+import {
+  MAX_PRACTICE_WORDS,
+  PRACTICE_SET_TITLE_LENGTH,
+  PRACTICE_WORD,
+  toSpellingPack,
+  usePracticeSets,
+  type PracticeSet,
+} from '../profiles/practiceSets';
+import type { PhaseId } from '../types/curriculum';
+
+const inputClass = 'mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm';
+const mainButton = 'rounded-lg bg-teal-800 px-4 py-2 text-sm font-bold text-white hover:bg-teal-900';
+
+function PracticeSetEditor({
+  current,
+  onSave,
+  onCancel,
+}: {
+  current: PracticeSet | null;
+  onSave: (set: PracticeSet) => void;
+  onCancel: () => void;
+}) {
+  const [title, setTitle] = useState(current?.title ?? '');
+  const [phase, setPhase] = useState<PhaseId>(current?.phase ?? 2);
+  const [wordList, setWordList] = useState(current?.words.join('\n') ?? '');
+  const [error, setError] = useState('');
+
+  function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const words = [...new Set(wordList.trim().toLowerCase().split(/[\s,;]+/).filter(Boolean))];
+    if (!title.trim()) {
+      setError('Enter a name for the practice set.');
+      return;
+    }
+    if (!words.length || words.length > MAX_PRACTICE_WORDS || words.some((word) => !PRACTICE_WORD.test(word))) {
+      setError(`Enter 1–${MAX_PRACTICE_WORDS} words of 2–16 letters each. Use A–Z.`);
+      return;
+    }
+    try {
+      onSave({ id: current?.id ?? crypto.randomUUID(), title: title.trim(), phase, words });
+    } catch {
+      setError('Could not save the practice set on this device.');
+    }
+  }
+
+  return (
+    <form className="learn-card max-w-xl space-y-4" onSubmit={save}>
+      <h2 className="font-display text-xl font-bold">{current ? 'Edit practice set' : 'New practice set'}</h2>
+      <label className="block text-sm font-semibold">
+        Set name
+        <input className={inputClass} value={title} onChange={(event) => setTitle(event.target.value)}
+          maxLength={PRACTICE_SET_TITLE_LENGTH} required />
+      </label>
+      <label className="block text-sm font-semibold">
+        Phase
+        <select className={inputClass} value={phase} onChange={(event) => setPhase(Number(event.target.value) as PhaseId)}>
+          {PHASES.map((entry) => <option key={entry.id} value={entry.id}>{entry.shortName} · {entry.name}</option>)}
+        </select>
+      </label>
+      <label className="block text-sm font-semibold">
+        Words
+        <textarea className={inputClass} rows={6} value={wordList} onChange={(event) => setWordList(event.target.value)}
+          aria-describedby="practice-word-help" maxLength={600} required />
+      </label>
+      <p id="practice-word-help" className="text-sm text-slate-700">Use spaces, commas, or separate lines. Add up to {MAX_PRACTICE_WORDS} words, each 2–16 letters from A–Z.</p>
+      {error && <p role="alert" className="text-sm font-semibold text-rose-800">{error}</p>}
+      <div className="flex flex-wrap gap-2">
+        <button type="submit" className={mainButton}>Save practice set</button>
+        <button type="button" className="learn-primary" onClick={onCancel}>Cancel</button>
+      </div>
+    </form>
+  );
+}
+
+function PracticeSetLibrary() {
+  const { sets, saveSet, writable, learner } = usePracticeSets();
+  const [editing, setEditing] = useState<PracticeSet | null | undefined>();
+  const [message, setMessage] = useState('');
+  const assigned = getAssignedPracticeSets(learner).filter(({ id }) => !sets.some((set) => set.id === id));
+  return (
+    <section className="space-y-5">
+      <Link to="/activities" className="text-sm font-semibold text-teal-800 underline">Activity Finder</Link>
+      <h1 className="font-display text-3xl font-bold">Practice Sets</h1>
+      <p className="text-slate-700">Turn a word list into spelling practice and add it to a custom pathway.</p>
+      {!learner && <p>Select a <Link to="/profiles" className="font-semibold text-teal-800 underline">learner profile</Link> to save your word lists.</p>}
+      {learner && <p className="text-sm text-slate-600">Word lists for {learner.name} are saved on this device.</p>}
+      {writable && editing === undefined && (
+        <button className={mainButton} type="button" onClick={() => { setMessage(''); setEditing(null); }}>New practice set</button>
+      )}
+      {writable && editing !== undefined && (
+        <PracticeSetEditor key={editing?.id ?? 'new'} current={editing}
+          onSave={(set) => { saveSet(set); setEditing(undefined); setMessage(`Saved ${set.title}.`); }}
+          onCancel={() => setEditing(undefined)} />
+      )}
+      {message && <p role="status" className="text-sm font-semibold text-teal-800">{message}</p>}
+      {sets.length + assigned.length > 0 && <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {[...sets, ...assigned].map((set) => (
+          <li className="learn-card space-y-3" key={set.id}>
+            <div>
+              <h2 className="break-words text-lg font-bold">{set.title}</h2>
+              <p className="text-sm text-slate-700">{PHASE_MAP[set.phase].shortName} · {set.words.length} {set.words.length === 1 ? 'word' : 'words'}</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Link to={`/practice-sets?set=${encodeURIComponent(set.id)}`} className={mainButton}
+                aria-label={`Practice spelling with ${set.title}`}>Practice spelling</Link>
+              {writable && sets.includes(set) && <button type="button" className="learn-primary" aria-label={`Edit ${set.title}`}
+                onClick={() => { setMessage(''); setEditing(set); }}>Edit</button>}
+            </div>
+          </li>
+        ))}
+      </ul>}
+    </section>
+  );
+}
+
+export function PracticeSetsPage() {
+  const [params] = useSearchParams();
+  const { state } = useLocation();
+  const { sets, learner } = usePracticeSets();
+  const savedId = params.get('set');
+  const deckId = params.get('deck');
+  const spellingId = params.get('spelling');
+  const quizId = params.get('quiz');
+
+  if (!savedId && !deckId && !spellingId && !quizId) return <PracticeSetLibrary key={learner?.id} />;
+
+  const linkedPlan = learner?.pathways?.find((pathway) => pathway.id === state?.customPathwayId);
+  const savedSet = linkedPlan?.practiceSets?.find(({ id }) => id === savedId) ??
+    sets.find(({ id }) => id === savedId) ?? getAssignedPracticeSets(learner).find(({ id }) => id === savedId);
+  const spelling = savedSet ? toSpellingPack(savedSet) : SPELLING_PACKS.find(({ id }) => id === spellingId);
+  const deck = FLASHCARD_DECKS.find(({ id }) => id === deckId);
+  const quiz = QUIZ_PACKS.find(({ id }) => id === quizId);
+  const title = spelling?.title ?? deck?.title ?? quiz?.title;
+
+  return (
+    <section className="space-y-4">
+      <Link to={savedId ? '/practice-sets' : '/activities'} className="text-sm font-semibold text-teal-800 underline">
+        {savedId ? 'Back to practice sets' : 'Back to Activity Finder'}
+      </Link>
+      <h1 className={title ? 'sr-only' : 'font-display text-3xl font-bold'}>{title ?? 'Practice set unavailable'}</h1>
+      {!title && savedId && <p>Choose the learner whose word list you want to use.</p>}
+      {spelling && <WordScrambleLab key={`${learner?.id}:${spelling.id}:${spelling.words.map(({ word }) => word).join('-')}`}
+        focusedPack={spelling} />}
+      {deck && <FlashcardPractice key={`${learner?.id}:${deck.id}`} focusedDeck={deck} />}
+      {quiz && <QuickQuizStudio key={`${learner?.id}:${quiz.id}`} focusedPack={quiz} />}
+    </section>
+  );
+}

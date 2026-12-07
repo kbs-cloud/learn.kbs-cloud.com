@@ -25,12 +25,14 @@ function stopSpeech() {
 
 export function QuickQuizStudio({
   initialPhase = 'all',
+  focusedPack,
 }: {
   initialPhase?: PhaseId | 'all';
+  focusedPack?: QuizPack;
 }) {
   const [selectedPhase, setSelectedPhase] = useState<PhaseId | 'all'>(initialPhase);
-  const [activePack, setActivePack] = useState<QuizPack | null>(null);
-  const [activeQuestions, setActiveQuestions] = useState<QuizQuestion[]>([]);
+  const [activePack, setActivePack] = useState<QuizPack | null>(focusedPack ?? null);
+  const [activeQuestions, setActiveQuestions] = useState<QuizQuestion[]>(focusedPack?.questions ?? []);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedChoice, setSelectedChoice] = useState<number | null>(null);
   const [score, setScore] = useState(0);

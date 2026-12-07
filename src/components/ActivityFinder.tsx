@@ -1,0 +1,111 @@
+import { useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import type { ActivityResource } from '../data/activityCatalog';
+import { PHASES, PHASE_MAP } from '../data/phases';
+
+const kinds: Record<ActivityResource['kind'], string> = {
+  book: 'Book',
+  worksheet: 'Worksheet',
+  'word-search': 'Word search',
+  crossword: 'Crossword',
+  practice: 'Practice',
+};
+const pageSize = 12;
+const field = 'mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm';
+
+export function ActivityFinder({
+  activities,
+  onSelect,
+  rememberFilters = false,
+}: {
+  activities: readonly ActivityResource[];
+  onSelect?: (activity: ActivityResource) => void;
+  rememberFilters?: boolean;
+}) {
+  const [urlParams, setUrlParams] = useSearchParams();
+  const [localParams, setLocalParams] = useState(() => new URLSearchParams());
+  const params = rememberFilters ? urlParams : localParams;
+  const query = params.get('q') ?? '';
+  const phase = params.get('phase') ?? '';
+  const skill = params.get('skill') ?? '';
+  const printable = params.has('print');
+  const limit = Math.max(pageSize, Number(params.get('limit')) || pageSize);
+
+  function setFilter(name: string, value: string) {
+    const updated = new URLSearchParams(params);
+    if (name !== 'limit') updated.delete('limit');
+    if (value) updated.set(name, value);
+    else updated.delete(name);
+    if (rememberFilters) setUrlParams(updated, { replace: true, preventScrollReset: true });
+    else setLocalParams(updated);
+  }
+  const skills = [...new Set(activities.flatMap((activity) => activity.skills))].sort((a, b) => a.localeCompare(b));
+  const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const results = activities.filter((activity) => {
+    if (phase && String(activity.phase) !== phase) return false;
+    if (skill && !activity.skills.includes(skill)) return false;
+    if (printable && !activity.printable) return false;
+    const text = [activity.title, kinds[activity.kind], ...activity.skills, activity.searchText].join(' ').toLowerCase();
+    return tokens.every((word) => text.includes(word));
+  });
+
+  return (
+    <div className="space-y-4">
+      <div className={onSelect ? 'grid gap-3 sm:grid-cols-2' : 'grid gap-3 sm:grid-cols-2 lg:grid-cols-4'}>
+        <label className="text-sm font-semibold text-slate-800">
+          Search activities
+          <input type="search" className={field} value={query} placeholder="Title, topic, or skill"
+            onChange={(event) => setFilter('q', event.target.value)} />
+        </label>
+        <label className="text-sm font-semibold text-slate-800">
+          Phase
+          <select className={field} value={phase}
+            onChange={(event) => setFilter('phase', event.target.value)}>
+            <option value="">All phases</option>
+            {PHASES.map((entry) => <option value={entry.id} key={entry.id}>{entry.shortName} · {entry.name}</option>)}
+          </select>
+        </label>
+        <label className="text-sm font-semibold text-slate-800">
+          Skill
+          <select className={field} value={skill}
+            onChange={(event) => setFilter('skill', event.target.value)}>
+            <option value="">All skills</option>
+            {skills.map((name) => <option key={name}>{name}</option>)}
+          </select>
+        </label>
+        <label className="flex items-center gap-2 self-end py-2 text-sm font-semibold text-slate-800">
+          <input type="checkbox" className="h-4 w-4" checked={printable}
+            onChange={(event) => setFilter('print', event.target.checked ? '1' : '')} />
+          Printable only
+        </label>
+      </div>
+      <p role="status" className="text-sm text-slate-600">
+        {results.length ? `${results.length} ${results.length === 1 ? 'activity' : 'activities'} found` : 'No activities match these filters.'}
+      </p>
+      <ul className="grid gap-2 sm:grid-cols-2">
+        {results.slice(0, limit).map((activity) => (
+          <li key={activity.id} className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 p-3">
+            <div className="min-w-0">
+              {onSelect ? <p className="break-words font-semibold text-slate-900">{activity.title}</p> : (
+                <Link to={activity.href} className="break-words font-semibold text-teal-900 underline decoration-teal-500/50 underline-offset-2 hover:decoration-teal-700">
+                  {activity.title}
+                </Link>
+              )}
+              <p className="text-xs text-slate-600">
+                {kinds[activity.kind]}{activity.phase && ` · ${PHASE_MAP[activity.phase].shortName}`}{activity.printable && ' · Printable'}
+              </p>
+            </div>
+            {onSelect && (
+              <button type="button" className="learn-primary" onClick={() => onSelect(activity)} aria-label={`Add ${activity.title}`}>
+                Add
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {results.length > limit && (
+        <button type="button" className="learn-primary" onClick={() => setFilter('limit', String(limit + pageSize))}>Show more activities</button>
+      )}
+    </div>
+  );
+}

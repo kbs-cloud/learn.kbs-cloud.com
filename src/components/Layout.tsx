@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { LearnerBar } from './LearnerBar';
 import {
+  ArrowLeft,
   BookOpen,
   Compass,
   FileSpreadsheet,
@@ -10,6 +11,7 @@ import {
   Home,
   Menu,
   Puzzle,
+  Search,
   UsersRound,
   X,
 } from 'lucide-react';
@@ -18,6 +20,7 @@ import { storageLabel, useAccount } from '../profiles/account';
 const NAV_ITEMS = [
   { to: '/', label: 'Home', icon: Home },
   { to: '/pathways', label: 'Pathways', icon: Compass },
+  { to: '/activities', label: 'Activity Finder', icon: Search },
   { to: '/books', label: 'Books', icon: BookOpen },
   { to: '/worksheets', label: 'Worksheets', icon: FileSpreadsheet },
   { to: '/word-search', label: 'Word Search', icon: Grid3X3 },
@@ -28,11 +31,12 @@ const NAV_ITEMS = [
 export function Layout({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { key, active, data } = useAccount();
-  const { pathname } = useLocation();
+  const { pathname, state } = useLocation();
   const learner = data?.profiles.find(p => p.id === active);
+  const returnPathway = learner?.pathways?.find(pathway => pathway.id === state?.customPathwayId);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FDFBF7] text-[#1E293B]">
+    <div className="min-h-screen flex flex-col bg-[#FDFBF7] text-[#1E293B] print:min-h-0">
       <header className="no-print sticky top-0 z-40 border-b border-amber-200/70 bg-[#FDFBF7]/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
           <Link
@@ -53,14 +57,14 @@ export function Layout({ children }: { children: ReactNode }) {
             </div>
           </Link>
 
-          <nav className="hidden md:flex items-center gap-1" aria-label="Main navigation">
+          <nav className="hidden lg:flex items-center gap-1" aria-label="Main navigation">
             {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
               <NavLink
                 key={to}
                 to={to}
                 end={to === '/'}
                 className={({ isActive }) =>
-                  `flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
+                  `flex items-center gap-1.5 rounded-lg px-2 py-2 text-sm font-semibold transition-colors xl:px-3 ${
                     isActive
                       ? 'bg-slate-900 text-white'
                       : 'text-slate-600 hover:bg-amber-100/70 hover:text-slate-900'
@@ -75,7 +79,7 @@ export function Layout({ children }: { children: ReactNode }) {
 
           <button
             type="button"
-            className="md:hidden inline-flex items-center justify-center rounded-lg p-2 text-slate-700 hover:bg-amber-100"
+            className="lg:hidden inline-flex items-center justify-center rounded-lg p-2 text-slate-700 hover:bg-amber-100"
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileOpen}
@@ -86,7 +90,7 @@ export function Layout({ children }: { children: ReactNode }) {
 
         {mobileOpen && (
           <nav
-            className="md:hidden border-t border-amber-200/70 bg-white px-4 py-3 space-y-1"
+            className="lg:hidden border-t border-amber-200/70 bg-white px-4 py-3 space-y-1"
             aria-label="Mobile navigation"
           >
             {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
@@ -113,6 +117,11 @@ export function Layout({ children }: { children: ReactNode }) {
 
       <main className="flex-1 mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
         {pathname !== '/profiles' && <LearnerBar key={key + active} />}
+        {returnPathway && (
+          <Link to={`/pathways/custom/${returnPathway.id}`} className="no-print mb-4 inline-flex items-center gap-2 text-sm font-semibold text-teal-800 underline underline-offset-4">
+            <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" /> Back to {returnPathway.title}
+          </Link>
+        )}
         {children}
       </main>
 

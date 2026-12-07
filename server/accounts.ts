@@ -3,13 +3,36 @@ import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import express, { type Request, type Response } from 'express';
+import { builtInPathwayId, pathwayUuid, readPathway } from './pathwayData.js';
 
 const month = 30 * 86400_000;
-const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+const uuid = pathwayUuid;
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const digest = (value: string) => createHash('sha256').update(value).digest('hex');
 const cookie = (req: Request, name: string) =>
   req.headers.cookie?.split(/;\s*/).find(x => x.startsWith(name + '='))?.slice(name.length + 1) || '';
+
+function validOperation(op: Record<string, unknown> | null) {
+  if (!op || typeof op.id !== 'string' || !uuid.test(op.id) ||
+      typeof op.profile !== 'string' || !uuid.test(op.profile)) return false;
+  switch (op.kind) {
+    case 'create':
+    case 'rename':
+      return typeof op.name === 'string' && !!op.name.trim() && op.name.length <= 60;
+    case 'complete':
+    case 'favorite':
+      return typeof op.value === 'boolean' && typeof op.item === 'string' && !!op.item && op.item.length <= 180;
+    case 'pathway-save':
+      return (op.activate === undefined || op.activate === true) && !!readPathway(op.pathway);
+    case 'pathway-remove':
+      return typeof op.pathwayId === 'string' && uuid.test(op.pathwayId);
+    case 'pathway-active':
+      return op.pathwayId === null || (typeof op.pathwayId === 'string' && op.pathwayId.length <= 80 &&
+        (builtInPathwayId.test(op.pathwayId) || uuid.test(op.pathwayId)));
+    default:
+      return false;
+  }
+}
 
 export function accountRoutes(filename: string, origin: string, broker = 'https://auth.kbs-cloud.com') {
   if (filename !== ':memory:') mkdirSync(path.dirname(filename), { recursive: true });
@@ -25,6 +48,12 @@ export function accountRoutes(filename: string, origin: string, broker = 'https:
     CREATE TABLE IF NOT EXISTS grants (profile TEXT REFERENCES profiles(id), email TEXT, role TEXT, access TEXT, PRIMARY KEY(profile,email));
     CREATE INDEX IF NOT EXISTS grants_email ON grants(email);
     CREATE TABLE IF NOT EXISTS marks (profile TEXT REFERENCES profiles(id), kind TEXT, item TEXT, PRIMARY KEY(profile,kind,item));
+    CREATE TABLE IF NOT EXISTS pathways (
+      profile TEXT REFERENCES profiles(id), id TEXT, definition TEXT NOT NULL, PRIMARY KEY(profile,id)
+    );
+    CREATE TABLE IF NOT EXISTS active_pathways (
+      profile TEXT PRIMARY KEY REFERENCES profiles(id), pathway TEXT NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS receipts (email TEXT, op TEXT, PRIMARY KEY(email,op));
   `);
   const router = express.Router();
@@ -100,18 +129,19 @@ export function accountRoutes(filename: string, origin: string, broker = 'https:
       const marks = db.prepare('SELECT kind,item FROM marks WHERE profile=?').all(p.id);
       return { ...p, completedIds: marks.filter(m => m.kind === 'complete').map(m => m.item),
         favoriteIds: marks.filter(m => m.kind === 'favorite').map(m => m.item),
+        pathways: db.prepare('SELECT definition FROM pathways WHERE profile=? ORDER BY rowid').all(p.id)
+          .map(row => JSON.parse(String(row.definition))),
+        activePathwayId: db.prepare('SELECT pathway FROM active_pathways WHERE profile=?').get(p.id)?.pathway ?? null,
         grants: p.role === 'owner' ? db.prepare('SELECT email,role,access FROM grants WHERE profile=? ORDER BY email').all(p.id) : [] };
     });
   }
+  const setActive = db.prepare(`INSERT INTO active_pathways VALUES (?,?)
+    ON CONFLICT(profile) DO UPDATE SET pathway=excluded.pathway`);
   router.post('/profiles/sync', (req, res) => {
     const email = account(req, res);
     if (!email) return;
     const ops = req.body.ops;
-    if (!Array.isArray(ops) || ops.length > 128 || ops.some(op => !op || typeof op !== 'object' ||
-        typeof op.id !== 'string' || !uuid.test(op.id) || typeof op.profile !== 'string' || !uuid.test(op.profile) ||
-        (['create','rename'].includes(op.kind) ? typeof op.name !== 'string' || !op.name.trim() || op.name.length > 60 :
-          !['complete','favorite'].includes(op.kind) || typeof op.value !== 'boolean' ||
-          typeof op.item !== 'string' || !op.item || op.item.length > 180))) { res.sendStatus(400); return; }
+    if (!Array.isArray(ops) || ops.length > 128 || !ops.every(validOperation)) { res.sendStatus(400); return; }
     const denied: string[] = [];
     db.exec('BEGIN IMMEDIATE');
     try {
@@ -122,6 +152,26 @@ export function accountRoutes(filename: string, origin: string, broker = 'https:
           db.prepare('INSERT INTO profiles VALUES (?,?,?)').run(op.profile,email,op.name.trim());
         } else if (op.kind === 'rename' && entry?.owner === email) {
           db.prepare('UPDATE profiles SET name=? WHERE id=?').run(op.name.trim(),op.profile);
+        } else if (op.kind.startsWith('pathway-')) {
+          if (entry?.owner !== email) { denied.push(op.id); continue; }
+          if (op.kind === 'pathway-save') {
+            const pathway = readPathway(op.pathway)!;
+            db.prepare(`INSERT INTO pathways VALUES (?,?,?)
+              ON CONFLICT(profile,id) DO UPDATE SET definition=excluded.definition`)
+              .run(op.profile, pathway.id, JSON.stringify(pathway));
+            if (op.activate) setActive.run(op.profile, pathway.id);
+          } else if (op.kind === 'pathway-remove') {
+            db.prepare('DELETE FROM pathways WHERE profile=? AND id=?').run(op.profile, op.pathwayId);
+            db.prepare('DELETE FROM active_pathways WHERE profile=? AND pathway=?').run(op.profile, op.pathwayId);
+          } else if (op.pathwayId === null) {
+            db.prepare('DELETE FROM active_pathways WHERE profile=?').run(op.profile);
+          } else if ((!uuid.test(op.pathwayId) && builtInPathwayId.test(op.pathwayId)) ||
+              db.prepare('SELECT 1 FROM pathways WHERE profile=? AND id=?').get(op.profile, op.pathwayId)) {
+            setActive.run(op.profile, op.pathwayId);
+          } else {
+            denied.push(op.id);
+            continue;
+          }
         } else if (op.kind === 'create' || op.kind === 'rename' || !entry || (entry.owner !== email && entry.access !== 'write')) {
           denied.push(op.id); continue;
         } else if (op.value) {

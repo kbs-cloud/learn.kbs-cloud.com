@@ -1,21 +1,13 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { BookOpen, Check, Cloud, LockKeyhole, UsersRound } from 'lucide-react';
-import { BOOKS } from '../data/books';
-import { CROSSWORD_PACKS } from '../data/crosswordPacks';
-import { FLASHCARD_DECKS } from '../data/flashcards';
-import { QUIZ_PACKS } from '../data/quizPacks';
-import { SPELLING_PACKS } from '../data/spellingPacks';
-import { WORD_SEARCH_PACKS } from '../data/wordSearchPacks';
+import { ACTIVITIES } from '../data/activityCatalog';
 import { createProfile, importProfile, lock, logout, notice, refresh, renameProfile, report,
   isPreferredLearner, rememberLearner, selectProfile, setPin, share, storageLabel, useAccount } from '../profiles/account';
-import { device, edit, type Grant, type Profile, type Workspace } from '../profiles/storage';
+import { usePracticeSets } from '../profiles/practiceSets';
+import { device, edit, getAssignedPracticeSets, type Grant, type Profile, type Workspace } from '../profiles/storage';
 
-const activities = new Map<string,string>();
-for (const [prefix, items] of [
-  ['', [...BOOKS, ...CROSSWORD_PACKS, ...WORD_SEARCH_PACKS]], ['flashcard-', FLASHCARD_DECKS],
-  ['quiz-', QUIZ_PACKS], ['spelling-', SPELLING_PACKS],
-] as const) for (const item of items) activities.set(prefix + item.id,item.title);
+const activities = new Map(ACTIVITIES.map(activity => [activity.completionId ?? activity.id, activity.title]));
 const field = (form: FormData, key: string) => String(form.get(key) || '');
 
 function ActionForm({ action, children, className = '' }: {
@@ -37,7 +29,7 @@ function PinField({ label = 'Profile PIN', name = 'pin', optional = false }: { l
 }
 function Sharing({ p }: { p: Profile }) {
   return <details><summary>Shared access</summary>
-    <p>Give a KBS account access to {p.name}’s progress. Only the owner can change who has access.</p>
+    <p>Give a KBS account access to {p.name}’s pathways and progress. Only the owner can edit pathways or manage access.</p>
     {p.grants.map(g => <div key={g.email} className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 py-2">
       <span>{g.email} · {g.role} · {g.access === 'write' ? 'Can edit' : 'Can view'}</span>
       <ActionForm action={() => share(p.id,g,true)}><button>Remove access</button></ActionForm>
@@ -54,6 +46,8 @@ function Sharing({ p }: { p: Profile }) {
   </details>;
 }
 function ProfileDetail({ p, pinned, cloud }: { p: Profile; pinned: boolean; cloud: boolean }) {
+  const { sets } = usePracticeSets();
+  const practiceTitles = new Map([...getAssignedPracticeSets(p), ...sets].map(set => ['spelling-' + set.id, set.title]));
   return <section className="learn-card space-y-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div><div className="text-sm font-semibold text-teal-700">Selected learner</div>
@@ -74,7 +68,7 @@ function ProfileDetail({ p, pinned, cloud }: { p: Profile; pinned: boolean; clou
       const ids = i ? p.favoriteIds : p.completedIds;
       return <details key={title} open={!i || undefined}><summary>{title} ({ids.length})</summary>
         {ids.length ? <ul className="my-2 list-disc space-y-1 pl-5">{ids.map(id =>
-          <li key={id}>{activities.get(id) || id}</li>)}</ul> : <p>{i ? 'Favorite books will appear here.' : 'Finished books, puzzles, and practice packs will appear here.'}</p>}
+          <li key={id}>{activities.get(id) || practiceTitles.get(id) || id}</li>)}</ul> : <p>{i ? 'Favorite books will appear here.' : 'Finished books, puzzles, and practice packs will appear here.'}</p>}
       </details>;
     })}
     {p.role === 'owner' && <details><summary>Learner name</summary>

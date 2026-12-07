@@ -1,0 +1,133 @@
+import type { PracticeSet } from '../profiles/practiceSets';
+import type { PhaseId } from '../types/curriculum';
+import { BOOKS } from './books';
+import { CROSSWORD_PACKS } from './crosswordPacks';
+import { FLASHCARD_DECKS } from './flashcards';
+import { getPathwayStep, MINI_PATHWAYS } from './miniPathways';
+import { PHASES } from './phases';
+import { QUIZ_PACKS } from './quizPacks';
+import { SPELLING_PACKS } from './spellingPacks';
+import { WORD_SEARCH_PACKS } from './wordSearchPacks';
+
+export interface ActivityResource {
+  id: string;
+  title: string;
+  href: string;
+  kind: 'book' | 'worksheet' | 'word-search' | 'crossword' | 'practice';
+  phase: PhaseId | null;
+  skills: readonly string[];
+  printable: boolean;
+  completionId?: string;
+  searchText?: string;
+}
+
+const pathwaySkills: Record<string, string[]> = {
+  'cvc-words': ['Phonics', 'CVC Words'],
+  'read-like-a-scientist': ['Nature & Science', 'Text Evidence', 'Observation'],
+  'fractions-in-the-kitchen': ['Math & Logic', 'Fractions'],
+};
+
+const skillsByBook = new Map<string, string[]>();
+for (const pathway of MINI_PATHWAYS) {
+  for (const step of pathway.steps) {
+    if (step.kind !== 'book') continue;
+    const skills = [...(skillsByBook.get(step.book.id) ?? []), ...(pathwaySkills[pathway.id] ?? [])];
+    skillsByBook.set(step.book.id, skills);
+  }
+}
+
+const mathSkills: Record<PhaseId, string[]> = {
+  1: ['Counting', 'Number Recognition'],
+  2: ['Addition', 'Subtraction'],
+  3: ['Addition', 'Subtraction'],
+  4: ['Multiplication', 'Division'],
+  5: ['Fractions', 'Multiplication', 'Order of Operations'],
+};
+
+export const ACTIVITIES: ActivityResource[] = [
+  ...MINI_PATHWAYS.flatMap((pathway) => pathway.steps.flatMap((step): ActivityResource[] => {
+    if (step.kind !== 'worksheet') return [];
+    const { id, title } = getPathwayStep(step);
+    return [{
+      id, title, completionId: id,
+      kind: 'worksheet', phase: pathway.phase, printable: true,
+      href: `/pathways/${pathway.id}/${id}`,
+      skills: pathwaySkills[pathway.id] ?? [], searchText: step.description,
+    }];
+  })),
+  ...BOOKS.map((book): ActivityResource => ({
+    id: book.id, title: book.title, completionId: book.id,
+    kind: 'book', phase: book.phase, printable: true,
+    href: `/books/${book.slug}`,
+    skills: [...new Set(['Reading Comprehension', book.category, ...(skillsByBook.get(book.id) ?? [])])],
+    searchText: [book.subtitle, book.description, ...book.vocabulary.map(({ word }) => word)].join(' '),
+  })),
+  ...WORD_SEARCH_PACKS.map((pack): ActivityResource => ({
+    id: pack.id, title: pack.title, completionId: pack.id,
+    kind: 'word-search', phase: pack.phase, printable: true,
+    href: `/word-search?pack=${pack.id}`,
+    skills: ['Vocabulary', pack.category], searchText: pack.words.join(' '),
+  })),
+  ...CROSSWORD_PACKS.map((pack): ActivityResource => ({
+    id: pack.id, title: pack.title, completionId: pack.id,
+    kind: 'crossword', phase: pack.phase, printable: true,
+    href: `/crosswords?pack=${pack.id}`,
+    skills: ['Vocabulary', pack.category], searchText: pack.description,
+  })),
+  ...FLASHCARD_DECKS.map((deck): ActivityResource => {
+    const id = `flashcard-${deck.id}`;
+    return {
+      id, title: deck.title, completionId: id,
+      kind: 'practice', phase: deck.phase, printable: false,
+      href: `/practice-sets?deck=${deck.id}`,
+      skills: deck.id === 'cvc-phonics' ? ['Phonics', 'CVC Words'] : ['Recall'],
+      searchText: deck.description,
+    };
+  }),
+  ...SPELLING_PACKS.map((pack): ActivityResource => ({
+    id: `spelling-${pack.id}`, title: pack.title, completionId: `spelling-${pack.id}`,
+    kind: 'practice', phase: pack.phase, printable: false,
+    href: `/practice-sets?spelling=${pack.id}`,
+    skills: ['Spelling', pack.category], searchText: pack.description,
+  })),
+  ...QUIZ_PACKS.map((pack): ActivityResource => ({
+    id: `quiz-${pack.id}`, title: pack.title, completionId: `quiz-${pack.id}`,
+    kind: 'practice', phase: pack.phase, printable: false,
+    href: `/practice-sets?quiz=${pack.id}`,
+    skills: [pack.category], searchText: pack.description,
+  })),
+  ...PHASES.map((phase): ActivityResource => ({
+    id: `worksheet-math-${phase.id}`, title: `${phase.shortName} Math Practice`,
+    kind: 'worksheet', phase: phase.id, printable: true,
+    href: `/worksheets?tab=math&phase=${phase.id}`,
+    skills: ['Math & Logic', ...mathSkills[phase.id]],
+  })),
+  {
+    id: 'worksheet-handwriting', title: 'Handwriting & Tracing',
+    kind: 'worksheet', phase: 1, printable: true,
+    href: '/worksheets?tab=handwriting', skills: ['Handwriting', 'Letter Recognition'],
+  },
+  {
+    id: 'worksheet-shapes', title: 'Shapes & Patterns',
+    kind: 'worksheet', phase: 1, printable: true,
+    href: '/worksheets?tab=shapes', skills: ['Shapes', 'Patterns'],
+  },
+  ...FLASHCARD_DECKS.map((deck): ActivityResource => ({
+    id: `worksheet-flashcards-${deck.id}`, title: `Cut-Out Flashcards: ${deck.title}`,
+    kind: 'worksheet', phase: deck.phase, printable: true,
+    href: `/worksheets?tab=flashcards&deck=${deck.id}`,
+    skills: deck.id === 'cvc-phonics' ? ['Phonics', 'CVC Words'] : ['Recall'],
+  })),
+];
+
+export function getActivities(practiceSets: readonly PracticeSet[]): ActivityResource[] {
+  return [
+    ...practiceSets.map((set): ActivityResource => ({
+      id: `spelling-${set.id}`, title: set.title, completionId: `spelling-${set.id}`,
+      kind: 'practice', phase: set.phase, printable: false,
+      href: `/practice-sets?set=${encodeURIComponent(set.id)}`,
+      skills: ['Spelling', 'Saved Practice'], searchText: set.words.join(' '),
+    })),
+    ...ACTIVITIES,
+  ];
+}

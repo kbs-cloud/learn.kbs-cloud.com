@@ -11,6 +11,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { BookIllustration } from '../components/BookIllustration';
+import { MyNextActivity } from '../components/pathways/MyNextActivity';
 import { BOOKS } from '../data/books';
 import { CROSSWORD_PACKS } from '../data/crosswordPacks';
 import { PHASES, PHASE_MAP } from '../data/phases';
@@ -21,6 +22,8 @@ export function HomePage() {
 
   return (
     <div className="space-y-12">
+      <MyNextActivity />
+
       {/* Hero */}
       <section className="relative overflow-hidden rounded-3xl border border-amber-200/80 bg-gradient-to-br from-[#FFF8EC] via-[#FDFBF7] to-[#EEF6FF] p-6 sm:p-10 shadow-sm">
         <div className="max-w-3xl space-y-5">

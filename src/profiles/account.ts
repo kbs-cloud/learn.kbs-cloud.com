@@ -1,5 +1,7 @@
 import { apply, device, edit, forgetSynced, pinHash, record, temporary,
-  type Grant, type Mark, type Workspace } from './storage';
+  type Change, type CustomPathway, type Grant, type Mark, type Workspace } from './storage';
+import { readPathway } from '../../server/pathwayData';
+import { MINI_PATHWAYS } from '../data/miniPathways';
 import { useSyncExternalStore } from 'react';
 
 const remembered = 'kbs.learn.account';
@@ -85,11 +87,23 @@ export function refresh() {
 }
 let syncing: Promise<void> | null = null;
 let again = false;
+function syncBatch(pending: Change[]) {
+  const batch: Change[] = [];
+  const encoder = new TextEncoder();
+  let bytes = 0;
+  for (const op of pending.slice(0, 128)) {
+    const size = encoder.encode(JSON.stringify(op)).length + 1;
+    if (batch.length && bytes + size > 120_000) break;
+    bytes += size;
+    batch.push(op);
+  }
+  return batch;
+}
 async function exchange(key: string) {
   do {
     again = false;
     const local = await edit(key);
-    const ops = local.pending.slice(0,128);
+    const ops = syncBatch(local.pending);
     const { profiles, denied } = await post('profiles/sync',key,{ ops });
     if (state.key !== key) return;
     const sent = new Set(ops.map(op => op.id));
@@ -215,6 +229,50 @@ export async function mark(key: string, active: string, kind: Mark, item: string
   });
   void sync();
 }
+async function managePathways(updatePathways: (data: Workspace, key: string, active: string) => void) {
+  const { key, active } = state;
+  await mutate(key, data => {
+    if (state.key !== key || state.active !== active || data.profiles.find(p => p.id === active)?.role !== 'owner') {
+      throw new Error('Open a learner you own to manage pathways.');
+    }
+    updatePathways(data, key, active);
+  });
+  void sync();
+}
+export async function savePathway(pathway: CustomPathway) {
+  const validated = readPathway(pathway);
+  if (!validated) throw new Error('Enter a pathway title and choose 1 to 24 different activities.');
+  await managePathways((data, key, active) => {
+    record(data, key, { id: crypto.randomUUID(), profile: active, kind: 'pathway-save', pathway: validated });
+  });
+}
+export async function removePathway(pathwayId: string) {
+  await managePathways((data, key, active) => {
+    if (!data.profiles.find(p => p.id === active)?.pathways?.some(plan => plan.id === pathwayId)) return;
+    record(data, key, { id: crypto.randomUUID(), profile: active, kind: 'pathway-remove', pathwayId });
+  });
+}
+export async function setActivePathway(pathwayId: string | null) {
+  await managePathways((data, key, active) => {
+    const profile = data.profiles.find(p => p.id === active);
+    if (pathwayId !== null && !MINI_PATHWAYS.some(plan => plan.id === pathwayId) &&
+        !profile?.pathways?.some(plan => plan.id === pathwayId)) {
+      throw new Error('This pathway is no longer available for the selected learner.');
+    }
+    record(data, key, { id: crypto.randomUUID(), profile: active, kind: 'pathway-active', pathwayId });
+  });
+}
+export async function assignPathway(pathway: CustomPathway, targetProfileId: string) {
+  await managePathways((data, key, active) => {
+    const source = data.profiles.find(p => p.id === active)?.pathways?.find(plan => plan.id === pathway.id);
+    if (!source) throw new Error('Save the pathway before assigning it to another learner.');
+    if (active === targetProfileId || !data.profiles.some(p => p.id === targetProfileId && p.role === 'owner')) {
+      throw new Error('Choose another learner you own.');
+    }
+    record(data, key, { id: crypto.randomUUID(), profile: targetProfileId, kind: 'pathway-save',
+      pathway: { ...source, id: crypto.randomUUID() }, activate: true });
+  });
+}
 export async function importProfile(source: string, pin: string) {
   const key = state.key;
   if (key === device) return;
@@ -235,6 +293,13 @@ export async function importProfile(source: string, pin: string) {
       for (const item of kind === 'complete' ? profile.completedIds : profile.favoriteIds) {
         record(data,key,{ id: crypto.randomUUID(), profile: id, kind, item, value: true });
       }
+    }
+    for (const pathway of profile.pathways ?? []) {
+      record(data, key, { id: crypto.randomUUID(), profile: id, kind: 'pathway-save', pathway });
+    }
+    if (profile.activePathwayId) {
+      record(data, key, { id: crypto.randomUUID(), profile: id, kind: 'pathway-active',
+        pathwayId: profile.activePathwayId });
     }
     if (check) data.pins[id] = check;
     data.imported[source] = id;

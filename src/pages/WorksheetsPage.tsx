@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   Printer,
   RefreshCw,
@@ -186,7 +187,21 @@ function LineArtShape({
 }
 
 export function WorksheetsPage() {
-  const [activeTab, setActiveTab] = useState<WorksheetTab>('handwriting');
+  const [params] = useSearchParams();
+  const tab = params.get('tab');
+  const phase = PHASES.find((entry) => String(entry.id) === params.get('phase'))?.id ?? 1;
+  const initialTab = tab === 'math' || tab === 'flashcards' || tab === 'shapes' ? tab : 'handwriting';
+  const deck = FLASHCARD_DECKS.find(({ id }) => id === params.get('deck')) ?? FLASHCARD_DECKS[0];
+  return <WorksheetsStudio key={`${initialTab}:${phase}:${deck.id}`} initialTab={initialTab}
+    initialPhase={phase} initialDeckId={deck.id} />;
+}
+
+function WorksheetsStudio({ initialTab, initialPhase, initialDeckId }: {
+  initialTab: WorksheetTab;
+  initialPhase: PhaseId;
+  initialDeckId: string;
+}) {
+  const [activeTab, setActiveTab] = useState(initialTab);
 
   // Handwriting state
   const [hwMode, setHwMode] = useState<HandwritingMode>('single');
@@ -194,7 +209,7 @@ export function WorksheetsPage() {
   const [customText, setCustomText] = useState<string>('Sam');
 
   // Math state
-  const [mathPhase, setMathPhase] = useState<PhaseId>(1);
+  const [mathPhase, setMathPhase] = useState(initialPhase);
   const [mathCount, setMathCount] = useState<12 | 16 | 20>(12);
   const [includeAnswerKey, setIncludeAnswerKey] = useState<boolean>(true);
   const [mathSeed, setMathSeed] = useState<number>(0);
@@ -205,9 +220,7 @@ export function WorksheetsPage() {
   }, [mathPhase, mathCount, mathSeed]);
 
   // Flashcards state
-  const [selectedDeckId, setSelectedDeckId] = useState<string>(
-    FLASHCARD_DECKS[0].id,
-  );
+  const [selectedDeckId, setSelectedDeckId] = useState(initialDeckId);
   const [showCardBacks, setShowCardBacks] = useState<boolean>(true);
   const [showCardHints, setShowCardHints] = useState<boolean>(true);
   const [cardGridLayout, setCardGridLayout] = useState<CardGridLayout>('3x3');

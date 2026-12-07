@@ -46,13 +46,17 @@ function scrambleWord(word: string): string[] {
 
 export function WordScrambleLab({
   initialPhase = 'all',
+  focusedPack,
 }: {
   initialPhase?: PhaseId | 'all';
+  focusedPack?: SpellingPack;
 }) {
   const [selectedPhase, setSelectedPhase] = useState<PhaseId | 'all'>(initialPhase);
-  const [selectedPack, setSelectedPack] = useState<SpellingPack | null>(null);
+  const [selectedPack, setSelectedPack] = useState<SpellingPack | null>(focusedPack ?? null);
   const [wordIndex, setWordIndex] = useState(0);
-  const [scrambledLetters, setScrambledLetters] = useState<string[]>([]);
+  const [scrambledLetters, setScrambledLetters] = useState<string[]>(() => (
+    focusedPack ? scrambleWord(focusedPack.words[0].word) : []
+  ));
   const [placedTileIndices, setPlacedTileIndices] = useState<number[]>([]);
   const [solvedWordIndices, setSolvedWordIndices] = useState<number[]>([]);
   const [streak, setStreak] = useState(0);
@@ -416,14 +420,14 @@ export function WordScrambleLab({
     <div className="space-y-5">
       {/* Top Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <button
+        {!focusedPack && <button
           type="button"
           onClick={handleBackToPacks}
           className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-slate-900 px-3 py-1.5 rounded-lg hover:bg-slate-100 transition cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           All Packs
-        </button>
+        </button>}
 
         <div className="flex items-center gap-2.5">
           <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-sm font-bold">
@@ -496,13 +500,13 @@ export function WordScrambleLab({
               <RotateCcw className="w-4 h-4" />
               Play Again
             </button>
-            <button
+            {!focusedPack && <button
               type="button"
               onClick={handleBackToPacks}
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition cursor-pointer"
             >
               Choose Another Pack
-            </button>
+            </button>}
           </div>
         </div>
       ) : (
@@ -524,14 +528,14 @@ export function WordScrambleLab({
                     <Volume2 className="w-4 h-4" />
                     Hear Word
                   </button>
-                  <button
+                  {currentEntry.sentence && <button
                     type="button"
                     onClick={() => speakText(currentEntry.sentence)}
                     className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-teal-50 text-[#2A9D8F] border border-teal-200 hover:bg-[#2A9D8F] hover:text-white transition cursor-pointer"
                   >
                     <Volume2 className="w-4 h-4" />
                     Hear Sentence
-                  </button>
+                  </button>}
                 </div>
               )}
             </div>
@@ -597,9 +601,9 @@ export function WordScrambleLab({
                   <Sparkles className="w-5 h-5" />
                   Awesome! You spelled &ldquo;{currentEntry.word}&rdquo;!
                 </p>
-                <p className="text-sm text-slate-700 italic">
+                {currentEntry.sentence && <p className="text-sm text-slate-700 italic">
                   &ldquo;{currentEntry.sentence}&rdquo;
-                </p>
+                </p>}
               </div>
             ) : attemptError ? (
               <p className="text-center text-sm font-semibold text-[#E85D4A]">

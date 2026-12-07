@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   CheckCircle2,
   Printer,
@@ -13,9 +14,15 @@ import type { PhaseId } from '../types/curriculum';
 import { generateWordSearch } from '../utils/wordSearchGenerator';
 
 export function WordSearchPage() {
+  const [params] = useSearchParams();
+  const initialPackId = WORD_SEARCH_PACKS.find(({ id }) => id === params.get('pack'))?.id ?? WORD_SEARCH_PACKS[0].id;
+  return <WordSearchStudio key={initialPackId} initialPackId={initialPackId} />;
+}
+
+function WordSearchStudio({ initialPackId }: { initialPackId: string }) {
   const [mode, setMode] = useState<'curated' | 'custom'>('curated');
   const [phaseFilter, setPhaseFilter] = useState<PhaseId | 'all'>('all');
-  const [selectedPackId, setSelectedPackId] = useState<string>(WORD_SEARCH_PACKS[0].id);
+  const [selectedPackId, setSelectedPackId] = useState(initialPackId);
 
   // Custom generator state
   const [customTitle, setCustomTitle] = useState('My Custom Word Search');

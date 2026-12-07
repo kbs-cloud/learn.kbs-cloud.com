@@ -7,29 +7,99 @@ import {
   Grid3X3,
   Puzzle,
 } from 'lucide-react';
+import { MyNextActivity } from '../components/pathways/MyNextActivity';
+import { customPathwayPath } from '../components/pathways/pathwayActivities';
 import { BOOKS } from '../data/books';
 import { CROSSWORD_PACKS } from '../data/crosswordPacks';
-import { PHASES } from '../data/phases';
+import { MINI_PATHWAYS } from '../data/miniPathways';
+import { PHASES, PHASE_MAP } from '../data/phases';
 import { WORD_SEARCH_PACKS } from '../data/wordSearchPacks';
 import { useProgress } from '../hooks/useProgress';
+import { useAccount } from '../profiles/account';
 
 export function PathwaysPage() {
   const { isCompleted } = useProgress();
+  const { data, active } = useAccount();
+  const learner = data?.profiles.find(profile => profile.id === active);
+  const customPathways = learner?.pathways ?? [];
 
   return (
     <div className="space-y-8">
       <div>
         <h1 className="font-display text-3xl font-bold text-slate-900">
-          5-Phase Learning Pathways
+          Learning Pathways
         </h1>
-        <p className="mt-2 max-w-2xl text-slate-600">
-          A clear progression from Pre-K to Grade 6. Pick a phase to see what
-          skills are covered and jump straight into matching books, worksheets,
-          and puzzles.
-        </p>
       </div>
 
-      <div className="space-y-6">
+      <MyNextActivity />
+
+      <section aria-labelledby="custom-pathways-heading" className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="custom-pathways-heading" className="font-display text-2xl font-bold">Custom Pathways</h2>
+          {learner?.role === 'owner' && <Link to="/pathways/custom/new" className="learn-primary">Create a pathway</Link>}
+          {data && !learner && <Link to="/profiles" className="learn-primary">Choose a learner</Link>}
+        </div>
+        {customPathways.length ? (
+          <ul className="grid gap-4 sm:grid-cols-2">
+            {customPathways.map(pathway => (
+              <li key={pathway.id}>
+                <Link to={customPathwayPath(pathway.id)} className="learn-card block space-y-2 hover:border-teal-600">
+                  <p className="text-sm font-semibold text-teal-800">
+                    {pathway.steps.length} {pathway.steps.length === 1 ? 'step' : 'steps'}
+                    {learner?.activePathwayId === pathway.id && ' · Active'}
+                  </p>
+                  <h3 className="flex items-center gap-2 break-words text-xl font-bold">
+                    <span className="min-w-0">{pathway.title}</span> <ArrowRight size={18} className="shrink-0" aria-hidden="true" />
+                  </h3>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : learner ? (
+          <p className="text-sm text-slate-600">
+            {learner.role === 'owner' ? 'Start from scratch or copy a Mini Pathway below.' : 'No custom pathways for this learner yet.'}
+          </p>
+        ) : <p className="text-sm text-slate-600">Save an ordered plan for a learner and follow it offline.</p>}
+      </section>
+
+      <section aria-labelledby="mini-pathways-heading" className="space-y-4">
+        <h2 id="mini-pathways-heading" className="font-display text-2xl font-bold">Mini Pathways</h2>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {MINI_PATHWAYS.map((pathway) => {
+            const phase = PHASE_MAP[pathway.phase];
+            return (
+              <article key={pathway.id} className="learn-card space-y-3">
+                <div className="space-y-2">
+                  <p className="text-sm font-semibold text-teal-800">{phase.name} · {pathway.steps.length} steps</p>
+                  <h3 className="text-xl font-bold">
+                    <Link to={`/pathways/${pathway.id}`} className="inline-flex items-center gap-2 hover:text-teal-800 hover:underline">
+                      {pathway.title} <ArrowRight size={18} aria-hidden="true" />
+                    </Link>
+                  </h3>
+                  <p className="text-sm text-slate-700">{pathway.goal}</p>
+                </div>
+                {learner?.role === 'owner' && (
+                  <Link to={`/pathways/custom/new?template=${pathway.id}`} aria-label={`Copy ${pathway.title} as a custom pathway`}
+                    className="text-sm font-semibold text-teal-800 underline underline-offset-4">
+                    Copy as a custom pathway
+                  </Link>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      </section>
+
+      <section aria-labelledby="phase-pathways-heading" className="space-y-6">
+        <div>
+          <h2 id="phase-pathways-heading" className="font-display text-2xl font-bold">Explore all five phases</h2>
+          <p className="mt-2 max-w-2xl text-slate-600">
+            A clear progression from Pre-K to Grade 6. Pick a phase to see what
+            skills are covered and jump straight into matching books, worksheets,
+            and puzzles.
+          </p>
+        </div>
+
         {PHASES.map((phase) => {
           const phaseBooks = BOOKS.filter((b) => b.phase === phase.id);
           const phaseWordSearches = WORD_SEARCH_PACKS.filter(
@@ -67,9 +137,9 @@ export function PathwaysPage() {
                       {phase.readingLevel}
                     </span>
                   </div>
-                  <h2 className="font-display text-2xl font-bold text-slate-900">
+                  <h3 className="font-display text-2xl font-bold text-slate-900">
                     {phase.name}
-                  </h2>
+                  </h3>
                   <p className="text-sm text-slate-700">{phase.description}</p>
                 </div>
 
@@ -83,9 +153,9 @@ export function PathwaysPage() {
 
               <div className="mt-5 grid gap-5 md:grid-cols-2">
                 <div className="rounded-2xl bg-white/85 border border-white p-4">
-                  <h3 className="font-display text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">
+                  <h4 className="font-display text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">
                     Key Skills in {phase.shortName}
-                  </h3>
+                  </h4>
                   <ul className="space-y-1.5 text-sm text-slate-700">
                     {phase.skills.map((skill) => (
                       <li key={skill} className="flex items-start gap-2">
@@ -101,9 +171,9 @@ export function PathwaysPage() {
 
                 <div className="rounded-2xl bg-white/85 border border-white p-4 flex flex-col justify-between gap-3">
                   <div>
-                    <h3 className="font-display text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">
+                    <h4 className="font-display text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">
                       Available Resources
-                    </h3>
+                    </h4>
                     <div className="flex flex-wrap gap-2 text-xs font-semibold text-slate-700">
                       <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1">
                         <BookOpen className="h-3.5 w-3.5 text-[#E85D4A]" />
@@ -159,7 +229,7 @@ export function PathwaysPage() {
             </section>
           );
         })}
-      </div>
+      </section>
     </div>
   );
 }

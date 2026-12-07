@@ -87,3 +87,47 @@ test('family profiles, device retries, and scoped teacher and student access',as
   assert.equal((await post(parent,'auth/logout',{})).status,200);
   assert.equal((await post(parent,'profiles/sync',{ ops: [] })).status,401);
 });
+
+test('owners can share pathways with collaborators while each learner keeps separate progress', async () => {
+  await signIn(parent);
+  const source = crypto.randomUUID();
+  const target = crypto.randomUUID();
+  const set = { id: crypto.randomUUID(), title: 'Kitchen words', phase: 4, words: ['slice', 'portion'] };
+  const step = 'spelling-' + set.id;
+  const plan = { id: crypto.randomUUID(), title: 'Kitchen vocabulary', steps: [step], practiceSets: [set] };
+  const copy = { ...plan, id: crypto.randomUUID() };
+  const op = (profile, kind, fields) => ({ id: crypto.randomUUID(), profile, kind, ...fields });
+  const save = op(source, 'pathway-save', { pathway: plan, activate: true });
+  const assign = op(target, 'pathway-save', { pathway: copy, activate: true });
+  const select = (result, id) => result.profiles.find(learner => learner.id === id);
+
+  const family = await sync(parent, [create(source, 'Ellis'), create(target, 'River'), save, assign]);
+  assert.deepEqual(select(family, source).pathways, [plan]);
+  assert.deepEqual(select(family, target).pathways, [copy]);
+  assert.equal(select(family, target).activePathwayId, copy.id);
+  assert.deepEqual(select(await sync(parent, [assign]), target).pathways, [copy]);
+  assert.equal((await post(parent, 'profiles/sync', { ops: [
+    op(source, 'pathway-save', { pathway: { ...plan, practiceSets: [] } }),
+  ] })).status, 400);
+
+  const share = access => post(parent, 'profiles/access', { profile: target, email: teacher, role: 'teacher', access });
+  assert.equal((await share('read')).status, 200);
+  assert.deepEqual(select(await sync(teacher), target).pathways, [copy]);
+  assert.equal(select(await sync(teacher), source), undefined);
+  const progress = op(target, 'complete', { item: step, value: true });
+  assert.deepEqual((await sync(teacher, [progress])).denied, [progress.id]);
+  assert.equal((await share('write')).status, 200);
+  const remove = op(target, 'pathway-remove', { pathwayId: copy.id });
+  const changeActive = op(target, 'pathway-active', { pathwayId: 'cvc-words' });
+  assert.deepEqual((await sync(teacher, [remove, changeActive, progress])).denied, [remove.id, changeActive.id]);
+  const completed = await sync(parent);
+  assert.deepEqual(select(completed, target).completedIds, [step]);
+  assert.deepEqual(select(completed, source).completedIds, []);
+
+  const cleared = select(await sync(parent, [remove]), target);
+  assert.deepEqual(cleared.pathways, []);
+  assert.equal(cleared.activePathwayId, null);
+  assert.equal(select(await sync(parent, [changeActive]), target).activePathwayId, 'cvc-words');
+  assert.equal((await share('remove')).status, 200);
+  assert.equal(select(await sync(teacher), target), undefined);
+});
