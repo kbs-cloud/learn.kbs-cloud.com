@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { LearnerBar } from './LearnerBar';
 import {
@@ -28,8 +28,20 @@ const NAV_ITEMS = [
   { to: '/profiles', label: 'Profiles', icon: UsersRound },
 ];
 
+function subscribeToOfflineReadiness(notify: () => void) {
+  const serviceWorker = navigator.serviceWorker;
+  serviceWorker?.addEventListener('controllerchange', notify);
+  return () => serviceWorker?.removeEventListener('controllerchange', notify);
+}
+
+function isOfflineReady() {
+  // The worker claims the page after its install has cached the learning materials.
+  return !!navigator.serviceWorker?.controller;
+}
+
 export function Layout({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const offlineReady = useSyncExternalStore(subscribeToOfflineReadiness, isOfflineReady);
   const { key, active, data } = useAccount();
   const { pathname, state } = useLocation();
   const learner = data?.profiles.find(p => p.id === active);
@@ -133,7 +145,8 @@ export function Layout({ children }: { children: ReactNode }) {
             <span>learn.kbs-cloud.com — 100% Free Public Educational Resources</span>
           </div>
           <div className="text-xs text-slate-500">
-            {storageLabel()}
+            <div role="status" className="font-semibold text-teal-800">{offlineReady && 'Offline practice ready'}</div>
+            <div>{storageLabel()}</div>
           </div>
         </div>
       </footer>
