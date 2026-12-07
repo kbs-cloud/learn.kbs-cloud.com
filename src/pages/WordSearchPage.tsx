@@ -13,6 +13,8 @@ import { useProgress } from '../hooks/useProgress';
 import type { PhaseId } from '../types/curriculum';
 import { generateWordSearch } from '../utils/wordSearchGenerator';
 
+type Cell = { r: number; c: number };
+
 export function WordSearchPage() {
   const [params] = useSearchParams();
   const initialPackId = WORD_SEARCH_PACKS.find(({ id }) => id === params.get('pack'))?.id ?? WORD_SEARCH_PACKS[0].id;
@@ -37,9 +39,10 @@ function WordSearchStudio({ initialPackId }: { initialPackId: string }) {
   const [includeAnswerKey, setIncludeAnswerKey] = useState(true);
 
   // Interactive selection state
-  const [foundWords, setFoundWords] = useState<string[]>([]);
-  const [anchorCell, setAnchorCell] = useState<{ r: number; c: number } | null>(null);
-  const [hoverCell, setHoverCell] = useState<{ r: number; c: number } | null>(null);
+  const [foundWords, setFoundWords] = useState<Record<string, Cell[]>>({});
+  const [anchorCell, setAnchorCell] = useState<Cell | null>(null);
+  const [hoverCell, setHoverCell] = useState<Cell | null>(null);
+  const foundCount = Object.keys(foundWords).length;
 
   const { markComplete, isCompleted } = useProgress();
 
@@ -106,17 +109,10 @@ function WordSearchStudio({ initialPackId }: { initialPackId: string }) {
     [puzzleConfig, seed],
   );
 
-  const foundCellSet = useMemo(() => {
-    const set = new Set<string>();
-    for (const pw of puzzle.placedWords) {
-      if (foundWords.includes(pw.word)) {
-        for (const cell of pw.cells) {
-          set.add(`${cell.r},${cell.c}`);
-        }
-      }
-    }
-    return set;
-  }, [puzzle.placedWords, foundWords]);
+  const foundCellSet = useMemo(
+    () => new Set(Object.values(foundWords).flat().map(({ r, c }) => [r, c].join(','))),
+    [foundWords],
+  );
 
   const answerCellSet = useMemo(() => {
     const set = new Set<string>();
@@ -153,18 +149,24 @@ function WordSearchStudio({ initialPackId }: { initialPackId: string }) {
     return set;
   }, [anchorCell, hoverCell]);
 
-  function handleSelectPack(packId: string) {
-    setSelectedPackId(packId);
-    setFoundWords([]);
+  function clearSelection() {
     setAnchorCell(null);
     setHoverCell(null);
   }
 
+  function resetPuzzle() {
+    setFoundWords({});
+    clearSelection();
+  }
+
+  function handleSelectPack(packId: string) {
+    setSelectedPackId(packId);
+    resetPuzzle();
+  }
+
   function handleRegenerate() {
     setSeed((s) => s + 1);
-    setFoundWords([]);
-    setAnchorCell(null);
-    setHoverCell(null);
+    resetPuzzle();
   }
 
   function handleCellClick(r: number, c: number) {
@@ -174,43 +176,38 @@ function WordSearchStudio({ initialPackId }: { initialPackId: string }) {
       return;
     }
 
-    if (anchorCell.r === r && anchorCell.c === c) {
-      setAnchorCell(null);
-      setHoverCell(null);
-      return;
-    }
+    const sameCell = anchorCell.r === r && anchorCell.c === c;
+    const match = sameCell
+      ? puzzle.placedWords.find(pw => pw.word === puzzle.grid[r][c])
+      : puzzle.placedWords.find(
+          (pw) =>
+            (pw.start.r === anchorCell.r &&
+              pw.start.c === anchorCell.c &&
+              pw.end.r === r &&
+              pw.end.c === c) ||
+            (pw.end.r === anchorCell.r &&
+              pw.end.c === anchorCell.c &&
+              pw.start.r === r &&
+              pw.start.c === c),
+        );
 
-    const match = puzzle.placedWords.find(
-      (pw) =>
-        (pw.start.r === anchorCell.r &&
-          pw.start.c === anchorCell.c &&
-          pw.end.r === r &&
-          pw.end.c === c) ||
-        (pw.end.r === anchorCell.r &&
-          pw.end.c === anchorCell.c &&
-          pw.start.r === r &&
-          pw.start.c === c),
-    );
-
-    if (match && !foundWords.includes(match.word)) {
-      const nextFound = [...foundWords, match.word];
-      setFoundWords(nextFound);
+    if (match && !foundWords[match.word]) {
+      setFoundWords({ ...foundWords, [match.word]: sameCell ? [{ r, c }] : match.cells });
       if (
         mode === 'curated' &&
-        nextFound.length === puzzle.placedWords.length &&
+        foundCount + 1 === puzzle.placedWords.length &&
         !isCompleted(activePack.id)
       ) {
         markComplete(activePack.id);
       }
     }
 
-    setAnchorCell(null);
-    setHoverCell(null);
+    clearSelection();
   }
 
   const allFound =
     puzzle.placedWords.length > 0 &&
-    foundWords.length === puzzle.placedWords.length;
+    foundCount === puzzle.placedWords.length;
 
   const phaseInfo = PHASE_MAP[puzzleConfig.phase];
 
@@ -224,6 +221,7 @@ function WordSearchStudio({ initialPackId }: { initialPackId: string }) {
           <p className="mt-1 text-slate-600">
             Play interactively on screen or print crisp worksheets with an optional
             answer key. Click a word&apos;s first letter, then its last letter!
+            {puzzle.placedWords.some(({ word }) => word.length === 1) && ' For a one-letter word, select the same tile twice.'}
           </p>
         </div>
 
@@ -232,8 +230,7 @@ function WordSearchStudio({ initialPackId }: { initialPackId: string }) {
             type="button"
             onClick={() => {
               setMode('curated');
-              setFoundWords([]);
-              setAnchorCell(null);
+              resetPuzzle();
             }}
             className={`rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
               mode === 'curated'
@@ -247,8 +244,7 @@ function WordSearchStudio({ initialPackId }: { initialPackId: string }) {
             type="button"
             onClick={() => {
               setMode('custom');
-              setFoundWords([]);
-              setAnchorCell(null);
+              resetPuzzle();
             }}
             className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
               mode === 'custom'
@@ -358,7 +354,7 @@ function WordSearchStudio({ initialPackId }: { initialPackId: string }) {
                   value={customWordsText}
                   onChange={(e) => {
                     setCustomWordsText(e.target.value);
-                    setFoundWords([]);
+                    resetPuzzle();
                   }}
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono focus:border-slate-900 focus:outline-none"
                 />
@@ -374,7 +370,7 @@ function WordSearchStudio({ initialPackId }: { initialPackId: string }) {
                   value={customSize}
                   onChange={(e) => {
                     setCustomSize(Number(e.target.value));
-                    setFoundWords([]);
+                    resetPuzzle();
                   }}
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
                 >
@@ -388,7 +384,10 @@ function WordSearchStudio({ initialPackId }: { initialPackId: string }) {
                 <input
                   type="checkbox"
                   checked={customDiagonal}
-                  onChange={(e) => setCustomDiagonal(e.target.checked)}
+                  onChange={(e) => {
+                    setCustomDiagonal(e.target.checked);
+                    resetPuzzle();
+                  }}
                   className="rounded border-slate-300"
                 />
                 Allow diagonal words
@@ -397,7 +396,10 @@ function WordSearchStudio({ initialPackId }: { initialPackId: string }) {
                 <input
                   type="checkbox"
                   checked={customBackward}
-                  onChange={(e) => setCustomBackward(e.target.checked)}
+                  onChange={(e) => {
+                    setCustomBackward(e.target.checked);
+                    resetPuzzle();
+                  }}
                   className="rounded border-slate-300"
                 />
                 Allow backward words
@@ -450,7 +452,7 @@ function WordSearchStudio({ initialPackId }: { initialPackId: string }) {
             <Sparkles className="h-5 w-5 text-emerald-600 shrink-0" />
             <div>
               <div className="font-display font-bold">
-                Awesome job! You found all {puzzle.placedWords.length} words!
+                Awesome job! You found every word!
               </div>
               <div className="text-xs text-emerald-800">
                 Try another pack or shuffle the grid to play again.
@@ -543,11 +545,11 @@ function WordSearchStudio({ initialPackId }: { initialPackId: string }) {
 
           <div className="w-full lg:w-64 shrink-0">
             <h3 className="font-display text-sm font-bold uppercase tracking-wider text-slate-700 mb-3">
-              Words to Find ({foundWords.length}/{puzzle.placedWords.length})
+              Words to Find ({foundCount}/{puzzle.placedWords.length})
             </h3>
             <ul className="grid grid-cols-2 lg:grid-cols-1 gap-2">
               {puzzle.placedWords.map((pw) => {
-                const found = foundWords.includes(pw.word);
+                const found = !!foundWords[pw.word];
                 return (
                   <li
                     key={pw.word}
