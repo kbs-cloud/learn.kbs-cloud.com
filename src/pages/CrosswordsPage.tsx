@@ -1,4 +1,4 @@
-import { useMemo, useState, type KeyboardEvent } from 'react';
+import { useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   CheckCircle2,
@@ -14,6 +14,9 @@ import { CROSSWORD_PACKS } from '../data/crosswordPacks';
 import { PHASE_MAP } from '../data/phases';
 import { useProgress } from '../hooks/useProgress';
 import { generateCrossword } from '../utils/crosswordGenerator';
+
+type Direction = 'across' | 'down';
+const oppositeDirection = { across: 'down', down: 'across' } as const;
 
 export function CrosswordsPage() {
   const [params] = useSearchParams();
@@ -43,7 +46,8 @@ function CrosswordsStudio({ initialPackId }: { initialPackId: string }) {
     r: number;
     c: number;
   } | null>(null);
-  const [direction, setDirection] = useState<'across' | 'down'>('across');
+  const [direction, setDirection] = useState<Direction>('across');
+  const cells = useRef(new Map<string, HTMLInputElement>());
   const [checkedStatus, setCheckedStatus] = useState<
     Record<string, 'correct' | 'wrong'>
   >({});
@@ -92,16 +96,43 @@ function CrosswordsStudio({ initialPackId }: { initialPackId: string }) {
     resetBoard();
   }
 
-  function handleCellClick(r: number, c: number) {
-    if (!crossword.grid[r]?.[c]) return;
-    if (selectedCell && selectedCell.r === r && selectedCell.c === c) {
-      setDirection((d) => (d === 'across' ? 'down' : 'across'));
-    } else {
-      setSelectedCell({ r, c });
+  function hasWord(r: number, c: number, direction: Direction) {
+    return direction === 'across'
+      ? !!(crossword.grid[r][c - 1] || crossword.grid[r][c + 1])
+      : !!(crossword.grid[r - 1]?.[c] || crossword.grid[r + 1]?.[c]);
+  }
+
+  function focusCell(input: HTMLInputElement, r: number, c: number) {
+    setSelectedCell({ r, c });
+    setDirection(current => hasWord(r, c, current) ? current : oppositeDirection[current]);
+    input.select();
+  }
+
+  function switchDirection(r: number, c: number) {
+    if (hasWord(r, c, 'across') && hasWord(r, c, 'down')) {
+      setDirection(current => oppositeDirection[current]);
     }
   }
 
-  function moveSelection(r: number, c: number, dr: number, dc: number) {
+  function stepInWord(r: number, c: number, step: number) {
+    const nextRow = direction === 'down' ? r + step : r;
+    const nextCol = direction === 'across' ? c + step : c;
+    cells.current.get([nextRow, nextCol].join(','))?.focus();
+  }
+
+  function setLetter(r: number, c: number, letter: string) {
+    const key = [r, c].join(',');
+    setInputs(prev => ({ ...prev, [key]: letter }));
+    setCheckedStatus(prev => {
+      if (!(key in prev)) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+    if (letter) stepInWord(r, c, 1);
+  }
+
+  function moveFocus(r: number, c: number, dr: number, dc: number) {
     let nr = r + dr;
     let nc = c + dc;
     while (
@@ -111,7 +142,7 @@ function CrosswordsStudio({ initialPackId }: { initialPackId: string }) {
       nc < crossword.cols
     ) {
       if (crossword.grid[nr][nc]) {
-        setSelectedCell({ r: nr, c: nc });
+        cells.current.get([nr, nc].join(','))?.focus();
         return;
       }
       nr += dr;
@@ -124,58 +155,41 @@ function CrosswordsStudio({ initialPackId }: { initialPackId: string }) {
     r: number,
     c: number,
   ) {
+    if (e.nativeEvent.isComposing || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      switchDirection(r, c);
+      return;
+    }
     if (e.key === 'ArrowRight') {
       e.preventDefault();
-      moveSelection(r, c, 0, 1);
+      moveFocus(r, c, 0, 1);
       return;
     }
     if (e.key === 'ArrowLeft') {
       e.preventDefault();
-      moveSelection(r, c, 0, -1);
+      moveFocus(r, c, 0, -1);
       return;
     }
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      moveSelection(r, c, 1, 0);
+      moveFocus(r, c, 1, 0);
       return;
     }
     if (e.key === 'ArrowUp') {
       e.preventDefault();
-      moveSelection(r, c, -1, 0);
+      moveFocus(r, c, -1, 0);
       return;
     }
     if (e.key === 'Backspace') {
       e.preventDefault();
-      const key = `${r},${c}`;
-      if (inputs[key]) {
-        setInputs((prev) => ({ ...prev, [key]: '' }));
-      } else {
-        moveSelection(
-          r,
-          c,
-          direction === 'down' ? -1 : 0,
-          direction === 'across' ? -1 : 0,
-        );
-      }
+      if (inputs[[r, c].join(',')]) setLetter(r, c, '');
+      else stepInWord(r, c, -1);
       return;
     }
-
-    if (/^[a-zA-Z]$/.test(e.key)) {
+    if (/^[a-z]$/i.test(e.key)) {
       e.preventDefault();
-      const upper = e.key.toUpperCase();
-      const key = `${r},${c}`;
-      setInputs((prev) => ({ ...prev, [key]: upper }));
-      setCheckedStatus((prev) => {
-        const next = { ...prev };
-        delete next[key];
-        return next;
-      });
-      moveSelection(
-        r,
-        c,
-        direction === 'down' ? 1 : 0,
-        direction === 'across' ? 1 : 0,
-      );
+      setLetter(r, c, e.key.toUpperCase());
     }
   }
 
@@ -425,8 +439,7 @@ function CrosswordsStudio({ initialPackId }: { initialPackId: string }) {
               Clear
             </button>
             <span className="text-xs font-semibold text-slate-500 ml-1">
-              Typing: <strong className="uppercase">{direction}</strong> (click
-              cell again to toggle)
+              Typing: <strong className="uppercase">{direction}</strong> (tap the active intersection again or press Enter to switch)
             </span>
           </div>
 
@@ -515,7 +528,6 @@ function CrosswordsStudio({ initialPackId }: { initialPackId: string }) {
                   return (
                     <div
                       key={key}
-                      onClick={() => handleCellClick(r, c)}
                       className={`relative h-8 w-8 sm:h-9 sm:w-9 bg-white flex items-center justify-center cursor-pointer ${
                         isSelected
                           ? 'ring-2 ring-inset ring-amber-500 bg-amber-50'
@@ -533,13 +545,26 @@ function CrosswordsStudio({ initialPackId }: { initialPackId: string }) {
                       )}
                       <input
                         type="text"
-                        maxLength={1}
+                        ref={input => {
+                          if (input) cells.current.set(key, input);
+                          else cells.current.delete(key);
+                        }}
+                        autoComplete="off"
+                        spellCheck={false}
                         value={inputs[key] || ''}
-                        onFocus={() => setSelectedCell({ r, c })}
-                        onKeyDown={(e) => handleKeyDown(e, r, c)}
-                        onChange={() => {}}
+                        onFocus={event => focusCell(event.currentTarget, r, c)}
+                        onPointerDown={event => {
+                          if (event.button === 0 && document.activeElement === event.currentTarget) switchDirection(r, c);
+                        }}
+                        onClick={event => event.currentTarget.select()}
+                        onKeyDown={event => handleKeyDown(event, r, c)}
+                        onChange={event => {
+                          const value = event.currentTarget.value;
+                          const letter = value.replace(/[^a-z]/gi, '').slice(-1).toUpperCase();
+                          if (letter || !value) setLetter(r, c, letter);
+                        }}
                         aria-label={`Row ${r + 1} Column ${c + 1}`}
-                        className="h-full w-full bg-transparent text-center font-display text-sm sm:text-base font-bold uppercase text-slate-900 focus:outline-none pt-1"
+                        className="h-full w-full bg-transparent text-center font-display text-base font-bold uppercase text-slate-900 focus:outline-none pt-1"
                       />
                     </div>
                   );
