@@ -8,7 +8,7 @@ import { QUIZ_PACKS } from '../data/quizPacks';
 import { SPELLING_PACKS } from '../data/spellingPacks';
 import { WORD_SEARCH_PACKS } from '../data/wordSearchPacks';
 import { createProfile, importProfile, lock, logout, notice, refresh, renameProfile, report,
-  selectProfile, setPin, share, storageLabel, useAccount } from '../profiles/account';
+  isPreferredLearner, rememberLearner, selectProfile, setPin, share, storageLabel, useAccount } from '../profiles/account';
 import { device, edit, type Grant, type Profile, type Workspace } from '../profiles/storage';
 
 const activities = new Map<string,string>();
@@ -65,6 +65,10 @@ function ProfileDetail({ p, pinned, cloud }: { p: Profile; pinned: boolean; clou
       <div className="rounded-xl bg-amber-50 p-4"><strong className="block text-3xl">{p.favoriteIds.length}</strong>Favorites</div>
     </div>
     {p.access === 'read' && <p>You can view this learner’s work. Their owner manages editing access.</p>}
+    {cloud && !pinned && <label className="!flex items-center gap-2">
+      <input type="checkbox" checked={isPreferredLearner()} onChange={e => rememberLearner(e.target.checked)} />
+      Open {p.name} by default on this browser
+    </label>}
     <Link className="learn-primary" to="/pathways"><BookOpen size={16} /> {p.access === 'write' ? 'Continue learning' : 'View pathways'}</Link>
     {(['Completed activities','Favorites'] as const).map((title,i) => {
       const ids = i ? p.favoriteIds : p.completedIds;
@@ -97,13 +101,13 @@ export function ProfilesPage() {
       <h1 className="font-display text-3xl font-bold">Learner profiles</h1></div>
     {new URLSearchParams(location.search).get('signin') === 'failed' &&
       <p role="alert">Sign-in could not be completed. Start again when you’re ready.</p>}
-    <section className="learn-card flex flex-wrap items-center justify-between gap-4">
+    {!data ? <p role="status">Opening learner profiles…</p> : <section className="learn-card flex flex-wrap items-center justify-between gap-4">
       <div><h2 className="font-bold flex items-center gap-2"><Cloud size={18} />{cloud ? key : 'Learning on this device'}</h2>
         <p>{cloud ? storageLabel() : 'Create a learner for each student. Sign in when you want to sync across devices.'}</p></div>
       {cloud ? <div className="flex gap-2"><ActionForm action={refresh}><button>Sync now</button></ActionForm>
         <ActionForm action={logout}><button>Sign out</button></ActionForm></div>
         : <a className="learn-primary" href="/api/auth/login">Sign in with KBS Cloud</a>}
-    </section>
+    </section>}
     {data && <div className="grid items-start gap-5 lg:grid-cols-[minmax(16rem,1fr)_minmax(0,2fr)]">
       <div className="learn-card space-y-4"><h2 className="font-display text-xl font-bold">Your learners</h2>
         {data.profiles.length === 0 && <p>Add a learner or copy a profile from this device to start tracking work.</p>}
@@ -127,8 +131,9 @@ export function ProfilesPage() {
         </details>}
       </div>
       {p ? <ProfileDetail key={p.id} p={p} cloud={cloud} pinned={!!data.pins[p.id]} /> :
-        <section className="learn-card"><h2 className="font-display text-xl font-bold">Choose a learner</h2>
-          <p>Open a profile to see completed activities, save favorites, or continue practicing.</p></section>}
+        <section className="learn-card"><h2 className="font-display text-xl font-bold">Browse and print</h2>
+          <p>Open a learner when you want to save favorites or record completed work.</p>
+          <Link className="learn-primary" to="/worksheets">Open worksheets</Link></section>}
     </div>}
   </div>;
 }

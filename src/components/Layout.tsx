@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
+import { LearnerBar } from './LearnerBar';
 import {
   BookOpen,
   Compass,
@@ -26,7 +27,8 @@ const NAV_ITEMS = [
 
 export function Layout({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { active, data } = useAccount();
+  const { key, active, data } = useAccount();
+  const { pathname } = useLocation();
   const learner = data?.profiles.find(p => p.id === active);
 
   return (
@@ -110,6 +112,7 @@ export function Layout({ children }: { children: ReactNode }) {
       </header>
 
       <main className="flex-1 mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+        {pathname !== '/profiles' && <LearnerBar key={key + active} />}
         {children}
       </main>
 

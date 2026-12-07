@@ -4,6 +4,7 @@ import { useSyncExternalStore } from 'react';
 
 const remembered = 'kbs.learn.account';
 const selection = 'kbs.learn.selection.';
+const preferred = 'kbs.learn.preferred.';
 function localGet(key: string, tab = false) {
   try { return (tab ? sessionStorage : localStorage).getItem(key); } catch { return null; }
 }
@@ -31,7 +32,7 @@ async function load(key: string) {
   const data = await edit(key);
   if (version !== scope) return;
   const saved = localGet(selection + key,true);
-  const candidate = saved === null && key === device ? data.profiles[0]?.id : saved;
+  const candidate = saved ?? localGet(preferred + key) ?? (key === device ? data.profiles[0]?.id : '');
   const active = candidate && data.profiles.some(p => p.id === candidate) && !data.pins[candidate] ? candidate : '';
   update({ data, active });
 }
@@ -147,8 +148,17 @@ export function startAccounts() {
   };
 }
 export function lock() {
+  localSet(preferred + state.key,'');
   localSet(selection + state.key,'',true);
   update({ active: '' });
+}
+export function isPreferredLearner() {
+  return !!state.active && localGet(preferred + state.key) === state.active;
+}
+export function rememberLearner(remember: boolean) {
+  if (!state.active || state.data?.pins[state.active]) return;
+  localSet(preferred + state.key,remember ? state.active : '');
+  update({});
 }
 export async function selectProfile(id: string, pin: string) {
   const key = state.key;
@@ -171,6 +181,7 @@ export async function setPin(value: string, current: string) {
     if (data.pins[active]?.hash !== before?.hash) throw new Error('The PIN changed. Try again.');
     if (next) data.pins[active] = next; else delete data.pins[active];
   });
+  if (next && localGet(preferred + key) === active) localSet(preferred + key,'');
   channel?.postMessage({ key, lock: active });
 }
 export async function createProfile(name: string) {
@@ -242,6 +253,8 @@ export async function logout() {
   if (state.key !== key) return;
   if ((await edit(key)).pending.length) throw new Error('Reconnect to sync this device’s pending work before signing out.');
   await post('auth/logout',key);
+  localSet(preferred + key,'');
+  localSet(selection + key,'',true);
   localSet(remembered,device);
   await forgetSynced(key);
   await load(device);
