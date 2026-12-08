@@ -397,7 +397,7 @@ export function BookReaderPage() {
             aria-expanded={showPrintPanel}
             aria-controls={showPrintPanel ? 'book-print-options' : undefined}
             onClick={() => setShowPrintPanel((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#E85D4A] px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-[#d64c3a]"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-rose-800 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-rose-900"
           >
             <Printer className="h-3.5 w-3.5" />
             Print book
@@ -581,7 +581,7 @@ export function BookReaderPage() {
                 onClick={() => toggleComplete(book.id)}
                 className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold ${
                   isCompleted(book.id)
-                    ? 'bg-emerald-600 text-white'
+                    ? 'bg-emerald-800 text-white'
                     : 'bg-white border border-emerald-300 text-emerald-900 hover:bg-emerald-100'
                 }`}
               >

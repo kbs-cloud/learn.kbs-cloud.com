@@ -267,7 +267,7 @@ export function TellingTimeWorksheet({
                   onClick={() => setLevel(opt.id)}
                   className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition ${
                     level === opt.id
-                      ? 'bg-[#E85D4A] text-white shadow-sm'
+                      ? 'bg-rose-800 text-white shadow-sm'
                       : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                   }`}
                 >

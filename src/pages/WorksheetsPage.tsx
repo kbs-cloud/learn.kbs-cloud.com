@@ -420,7 +420,7 @@ function WorksheetsStudio({ initialTab, initialPhase, initialDeckId, initialMath
                     onClick={() => setHwMode(mode.id)}
                     className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${
                       hwMode === mode.id
-                        ? 'bg-sky-600 text-white'
+                        ? 'bg-sky-800 text-white'
                         : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                     }`}
                   >
