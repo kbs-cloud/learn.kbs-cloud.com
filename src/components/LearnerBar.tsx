@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { lock, selectProfile, useAccount } from '../profiles/account';
+import { browseWithoutSaving, selectProfile, useAccount } from '../profiles/account';
 
 export function LearnerBar() {
   const { active, data } = useAccount();
@@ -47,7 +47,7 @@ export function LearnerBar() {
       setBusy(true);
       setError('');
       try {
-        if (choice) await selectProfile(choice,pin); else lock();
+        if (choice) await selectProfile(choice,pin); else browseWithoutSaving();
         focusAfterSubmit.current = 'toggle';
         setOpen(false); setPin('');
       } catch (reason) {

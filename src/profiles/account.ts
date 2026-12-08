@@ -169,10 +169,13 @@ export function startAccounts() {
     clearInterval(timer);
   };
 }
-export function lock() {
-  localSet(preferred + state.key,'');
+export function browseWithoutSaving() {
   localSet(selection + state.key,'',true);
   update({ active: '' });
+}
+export function lock() {
+  localSet(preferred + state.key,'');
+  browseWithoutSaving();
 }
 export function isPreferredLearner() {
   return !!state.active && localGet(preferred + state.key) === state.active;
