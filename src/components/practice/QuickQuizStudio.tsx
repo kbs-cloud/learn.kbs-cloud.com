@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -38,6 +38,10 @@ export function QuickQuizStudio({
   const [score, setScore] = useState(0);
   const [missedQuestions, setMissedQuestions] = useState<QuizQuestion[]>([]);
   const [isFinished, setIsFinished] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const feedback = useRef<HTMLDivElement>(null);
+  const focusOnUpdate = useRef<'heading' | 'feedback' | null>(null);
+  const feedbackId = useId();
 
   const { isCompleted, markComplete } = useProgress();
 
@@ -50,6 +54,15 @@ export function QuickQuizStudio({
     };
   }, []);
 
+  useLayoutEffect(() => {
+    const nextFocus = focusOnUpdate.current;
+    if (!nextFocus) return;
+    focusOnUpdate.current = null;
+    const target = nextFocus === 'feedback' ? feedback.current : heading.current;
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: nextFocus === 'feedback' ? 'nearest' : 'start' });
+  }, [activePack, activeQuestions, currentIndex, isFinished, selectedChoice]);
+
   const filteredPacks = useMemo(() => {
     if (selectedPhase === 'all') return QUIZ_PACKS;
     return QUIZ_PACKS.filter((pack) => pack.phase === selectedPhase);
@@ -57,6 +70,7 @@ export function QuickQuizStudio({
 
   const startQuiz = (pack: QuizPack, questionsOverride?: QuizQuestion[]) => {
     stopSpeech();
+    focusOnUpdate.current = 'heading';
     setActivePack(pack);
     setActiveQuestions(questionsOverride ?? pack.questions);
     setCurrentIndex(0);
@@ -89,6 +103,8 @@ export function QuickQuizStudio({
 
   const handleSelectChoice = (choiceIndex: number) => {
     if (selectedChoice !== null || !currentQuestion) return;
+    stopSpeech();
+    focusOnUpdate.current = 'feedback';
     setSelectedChoice(choiceIndex);
 
     if (choiceIndex === currentQuestion.correctIndex) {
@@ -101,6 +117,7 @@ export function QuickQuizStudio({
   const handleNextQuestion = () => {
     stopSpeech();
     if (!activePack) return;
+    focusOnUpdate.current = 'heading';
 
     const nextIndex = currentIndex + 1;
     if (nextIndex < activeQuestions.length) {
@@ -259,7 +276,7 @@ export function QuickQuizStudio({
           </span>
         </div>
 
-        <h2 className="mt-4 text-2xl sm:text-3xl font-bold text-slate-900">
+        <h2 ref={heading} tabIndex={-1} className="mt-4 scroll-mt-24 text-2xl sm:text-3xl font-bold text-slate-900">
           Quiz Complete!
         </h2>
 
@@ -294,10 +311,10 @@ export function QuickQuizStudio({
           {encouragingMessage}
         </p>
 
-        {percentage >= 60 && (
+        {percentage >= 60 && isCompleted(`quiz-${activePack.id}`) && (
           <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-semibold text-emerald-800">
             <CheckCircle2 className="h-4 w-4" />
-            Marked complete in your progress!
+            Saved in learner progress
           </div>
         )}
 
@@ -388,6 +405,8 @@ export function QuickQuizStudio({
           <div
             className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100"
             role="progressbar"
+            aria-label="Quiz progress"
+            aria-valuetext={`Question ${currentIndex + 1} of ${activeQuestions.length}`}
             aria-valuenow={currentIndex + 1}
             aria-valuemin={1}
             aria-valuemax={activeQuestions.length}
@@ -401,7 +420,7 @@ export function QuickQuizStudio({
 
         {/* Question Prompt + Read Aloud */}
         <div className="mt-6 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-          <h2 className="text-xl sm:text-2xl font-bold text-slate-900 leading-snug">
+          <h2 ref={heading} tabIndex={-1} className="scroll-mt-24 text-xl sm:text-2xl font-bold text-slate-900 leading-snug">
             {currentQuestion.prompt}
           </h2>
 
@@ -477,17 +496,20 @@ export function QuickQuizStudio({
         {/* Immediate Explanation + Next Question Button */}
         {selectedChoice !== null && (
           <div
-            className={`mt-6 rounded-2xl border p-4 sm:p-5 ${
+            ref={feedback}
+            tabIndex={-1}
+            className={`mt-6 scroll-mt-24 rounded-2xl border p-4 sm:p-5 ${
               isCorrectSelection
                 ? 'border-emerald-200 bg-emerald-50/80 text-emerald-950'
                 : 'border-rose-200 bg-rose-50/80 text-rose-950'
             }`}
-            role="status"
-            aria-live="polite"
+            role="group"
+            aria-labelledby={feedbackId}
+            aria-describedby={`${feedbackId}-explanation`}
           >
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1">
-                <div className="flex items-center gap-2 font-bold text-sm">
+                <div id={feedbackId} className="flex items-center gap-2 font-bold text-sm">
                   {isCorrectSelection ? (
                     <>
                       <CheckCircle2 className="h-5 w-5 text-emerald-600" />
@@ -504,7 +526,7 @@ export function QuickQuizStudio({
                     </>
                   )}
                 </div>
-                <p className="text-sm leading-relaxed opacity-90">
+                <p id={`${feedbackId}-explanation`} className="text-sm leading-relaxed opacity-90">
                   {currentQuestion.explanation}
                 </p>
               </div>
