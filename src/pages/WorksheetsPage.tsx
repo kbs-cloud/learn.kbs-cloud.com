@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
+  CheckCircle2,
   Clock,
   Coins,
   Grid3X3,
@@ -20,12 +21,13 @@ import { MazeWorksheet } from '../components/worksheets/MazeWorksheet';
 import { NumberTracingWorksheet } from '../components/worksheets/NumberTracingWorksheet';
 import { PrintableSheetHeader } from '../components/worksheets/PrintableSheetHeader';
 import { usePageTitle } from '../hooks/usePageTitle';
+import { useProgress } from '../hooks/useProgress';
 import { TellingTimeWorksheet } from '../components/worksheets/TellingTimeWorksheet';
 import type { PhaseId } from '../types/curriculum';
 import { PHASES, PHASE_MAP } from '../data/phases';
 import { FLASHCARD_DECKS } from '../data/flashcards';
 import { worksheetTopicHref, worksheetTopics } from '../data/worksheetTopics';
-import { generateMathProblems, mathPracticeTopics, type MathProblem } from '../utils/mathGenerator';
+import { generateMathProblems, mathPracticeTopics, mathWorksheetActivityId, type MathProblem } from '../utils/mathGenerator';
 
 type WorksheetTab = 'handwriting' | 'math' | 'flashcards' | 'shapes';
 type HandwritingMode = 'single' | 'all-az' | 'vowels' | 'custom';
@@ -230,6 +232,9 @@ function WorksheetsStudio({ initialTab, initialPhase, initialDeckId, initialMath
   const availableTopics = mathPracticeTopics[mathPhase];
   const mathTopic = availableTopics.find(({ id }) => id === mathFocus);
   const mathTitle = mathTopic ? `${mathTopic.label} Practice` : 'Math Practice';
+  const mathActivityId = mathWorksheetActivityId(mathPhase, mathTopic?.id);
+  const { isCompleted, toggleComplete, writable } = useProgress();
+  const mathCompleted = isCompleted(mathActivityId);
 
   const mathProblems: MathProblem[] = useMemo(() => {
     void mathSeed;
@@ -629,14 +634,24 @@ function WorksheetsStudio({ initialTab, initialPhase, initialDeckId, initialMath
           )}
 
           {activeTab === 'shapes' && <p className="text-sm text-slate-600">Match, count, and color the shapes, then finish the patterns.</p>}
-          <button
-            type="button"
-            onClick={handlePrint}
-            className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800"
-          >
-            <Printer className="h-4 w-4" aria-hidden="true" />
-            Print worksheet
-          </button>
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handlePrint}
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800"
+            >
+              <Printer className="h-4 w-4" aria-hidden="true" />
+              Print worksheet
+            </button>
+            {activeTab === 'math' && (writable ? (
+              <button type="button" className="learn-primary min-h-11" aria-pressed={mathCompleted}
+                onClick={() => toggleComplete(mathActivityId)}>
+                <CheckCircle2 size={16} aria-hidden="true" /> {mathCompleted ? 'Completed' : 'Mark complete'}
+              </button>
+            ) : mathCompleted && (
+              <p className="text-sm font-semibold text-teal-800">Completed</p>
+            ))}
+          </div>
         </div>
       </div>
 

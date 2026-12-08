@@ -9,7 +9,7 @@ import { QUIZ_PACKS } from './quizPacks';
 import { SPELLING_PACKS } from './spellingPacks';
 import { WORD_SEARCH_PACKS } from './wordSearchPacks';
 import { worksheetTopicHref, worksheetTopics } from './worksheetTopics';
-import { mathPracticeTopics } from '../utils/mathGenerator';
+import { mathPracticeTopics, mathWorksheetActivityId } from '../utils/mathGenerator';
 
 export interface ActivityResource {
   id: string;
@@ -117,13 +117,13 @@ export const ACTIVITIES: ActivityResource[] = [
     const base = `/worksheets?tab=math&phase=${phase.id}`;
     return [
       {
-        id: `worksheet-math-${phase.id}`, title: `${phase.gradeRange} Math Practice`,
+        id: mathWorksheetActivityId(phase.id), title: `${phase.gradeRange} Math Practice`,
         kind: 'worksheet', phase: phase.id, printable: true,
         href: base,
         skills: phase.id === 1 ? ['Math & Logic', 'Counting', 'Number Recognition'] : ['Math & Logic'],
       },
       ...mathPracticeTopics[phase.id].map((topic): ActivityResource => ({
-        id: `worksheet-math-${phase.id}-${topic.id}`, title: `${topic.label} Practice`,
+        id: mathWorksheetActivityId(phase.id, topic.id), title: `${topic.label} Practice`,
         kind: 'worksheet', phase: phase.id, printable: true,
         href: `${base}&focus=${topic.id}`,
         skills: ['Math & Logic', topic.label],

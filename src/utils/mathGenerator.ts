@@ -1,5 +1,9 @@
 import type { PhaseId } from '../types/curriculum';
 
+export function mathWorksheetActivityId(phase: PhaseId, topicId?: string): string {
+  return topicId ? `worksheet-math-${phase}-${topicId}` : `worksheet-math-${phase}`;
+}
+
 export interface MathProblem {
   id: string;
   prompt: string;
