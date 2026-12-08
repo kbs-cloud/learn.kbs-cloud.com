@@ -283,31 +283,31 @@ function WorksheetsStudio({ initialTab, initialPhase, initialDeckId, initialMath
   const tabs: {
     id: WorksheetTab;
     label: string;
-    phaseBadge: string;
+    gradeRange: string;
     icon: typeof PenTool;
   }[] = [
     {
       id: 'handwriting',
       label: 'Handwriting & Tracing',
-      phaseBadge: 'Phase 1–2',
+      gradeRange: 'Pre-K–K',
       icon: PenTool,
     },
     {
       id: 'math',
       label: 'Math Practice',
-      phaseBadge: 'Phase 1–5',
+      gradeRange: 'Pre-K–6',
       icon: Calculator,
     },
     {
       id: 'flashcards',
       label: 'Cut-Out Flashcards',
-      phaseBadge: 'Phase 1–2',
+      gradeRange: 'Pre-K–K',
       icon: Scissors,
     },
     {
       id: 'shapes',
       label: 'Shapes & Patterns',
-      phaseBadge: 'Phase 1–2',
+      gradeRange: 'Pre-K–K',
       icon: Shapes,
     },
   ];
@@ -346,22 +346,10 @@ function WorksheetsStudio({ initialTab, initialPhase, initialDeckId, initialMath
             <ArrowLeft size={16} aria-hidden="true" /> All worksheet types
           </Link>
         )}
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">
-              {focused ? worksheetTitle : 'Create & Print Practice Sheets'}
-            </h1>
-            {!focused && <p className="mt-1 text-slate-600">Choose a worksheet type and adjust it for your learner.</p>}
-          </div>
-          <button
-            type="button"
-            onClick={handlePrint}
-            className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800"
-          >
-            <Printer className="h-4 w-4" />
-            Print Worksheet
-          </button>
-        </div>
+        <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">
+          {focused ? worksheetTitle : 'Create & Print Practice Sheets'}
+        </h1>
+        {!focused && <p className="mt-1 text-slate-600">Choose a worksheet type and adjust it for your learner.</p>}
 
         {!focused && (
           <div className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -372,6 +360,7 @@ function WorksheetsStudio({ initialTab, initialPhase, initialDeckId, initialMath
                 <button
                   key={tab.id}
                   type="button"
+                  aria-pressed={isActive}
                   onClick={() => setActiveTab(tab.id)}
                   className={`flex flex-col items-start rounded-xl border p-3.5 text-left transition ${
                     isActive
@@ -379,8 +368,8 @@ function WorksheetsStudio({ initialTab, initialPhase, initialDeckId, initialMath
                       : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'
                   }`}
                 >
-                  <div className="flex w-full items-center justify-between">
-                    <Icon className="h-4 w-4" />
+                  <div className="flex w-full flex-wrap items-center justify-between gap-1">
+                    <Icon className="h-4 w-4" aria-hidden="true" />
                     <span
                       className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
                         isActive
@@ -388,7 +377,7 @@ function WorksheetsStudio({ initialTab, initialPhase, initialDeckId, initialMath
                           : 'bg-slate-100 text-slate-600'
                       }`}
                     >
-                      {tab.phaseBadge}
+                      {tab.gradeRange}
                     </span>
                   </div>
                   <span className="mt-2 text-sm font-semibold">{tab.label}</span>
@@ -427,6 +416,7 @@ function WorksheetsStudio({ initialTab, initialPhase, initialDeckId, initialMath
                   <button
                     key={mode.id}
                     type="button"
+                    aria-pressed={hwMode === mode.id}
                     onClick={() => setHwMode(mode.id)}
                     className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${
                       hwMode === mode.id
@@ -445,6 +435,7 @@ function WorksheetsStudio({ initialTab, initialPhase, initialDeckId, initialMath
                     <button
                       key={letter}
                       type="button"
+                      aria-pressed={selectedLetter === letter}
                       onClick={() => setSelectedLetter(letter)}
                       className={`h-9 w-9 rounded-lg text-sm font-bold transition ${
                         selectedLetter === letter
@@ -593,6 +584,7 @@ function WorksheetsStudio({ initialTab, initialPhase, initialDeckId, initialMath
                     <button
                       key={layout}
                       type="button"
+                      aria-pressed={cardGridLayout === layout}
                       onClick={() => setCardGridLayout(layout)}
                       className={`rounded-lg px-3 py-1.5 text-sm font-medium ${
                         cardGridLayout === layout
@@ -629,23 +621,15 @@ function WorksheetsStudio({ initialTab, initialPhase, initialDeckId, initialMath
             </div>
           )}
 
-          {activeTab === 'shapes' && (
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-sm text-slate-600">
-                Black-and-white line art designed for crayons, pencils, and
-                clean printing: Shape Matching, Pattern Completion, and Count &amp;
-                Color.
-              </p>
-              <button
-                type="button"
-                onClick={handlePrint}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-              >
-                <Printer className="h-4 w-4" />
-                Print Activity Sheet
-              </button>
-            </div>
-          )}
+          {activeTab === 'shapes' && <p className="text-sm text-slate-600">Match, count, and color the shapes, then finish the patterns.</p>}
+          <button
+            type="button"
+            onClick={handlePrint}
+            className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800"
+          >
+            <Printer className="h-4 w-4" aria-hidden="true" />
+            Print worksheet
+          </button>
         </div>
       </div>
 
