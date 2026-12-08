@@ -19,6 +19,7 @@ import { KidsSudokuWorksheet } from '../components/worksheets/KidsSudokuWorkshee
 import { MazeWorksheet } from '../components/worksheets/MazeWorksheet';
 import { NumberTracingWorksheet } from '../components/worksheets/NumberTracingWorksheet';
 import { PrintableSheetHeader } from '../components/worksheets/PrintableSheetHeader';
+import { usePageTitle } from '../hooks/usePageTitle';
 import { TellingTimeWorksheet } from '../components/worksheets/TellingTimeWorksheet';
 import type { PhaseId } from '../types/curriculum';
 import { PHASES, PHASE_MAP } from '../data/phases';
@@ -181,6 +182,7 @@ export function WorksheetsPage() {
   const tab = params.get('tab');
   const phase = PHASES.find((entry) => String(entry.id) === params.get('phase'))?.id ?? 1;
   const topic = worksheetTopics.find(entry => entry.tab === tab);
+  usePageTitle(topic?.title);
   if (topic) {
     const { Worksheet } = topicWorksheets[topic.tab];
     return (
@@ -312,6 +314,7 @@ function WorksheetsStudio({ initialTab, initialPhase, initialDeckId, initialMath
     },
   ];
   const worksheetTitle = activeTab === 'math' ? mathTitle : tabs.find(({ id }) => id === activeTab)?.label;
+  usePageTitle(worksheetTitle);
 
   const matchingLeft: {
     shape: 'circle' | 'square' | 'triangle' | 'star' | 'heart' | 'hexagon';

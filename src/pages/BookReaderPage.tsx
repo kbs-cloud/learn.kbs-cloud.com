@@ -18,6 +18,7 @@ import { BOOKS } from '../data/books';
 import { MINI_PATHWAYS } from '../data/miniPathways';
 import { PHASE_MAP } from '../data/phases';
 import { useProgress } from '../hooks/useProgress';
+import { usePageTitle } from '../hooks/usePageTitle';
 import { activityReturn } from '../utils/activityReturn';
 import {
   buildBookLogicalPages,
@@ -230,6 +231,7 @@ export function BookReaderPage() {
     () => BOOKS.find((b) => b.slug === slug) ?? BOOKS[0],
     [slug],
   );
+  usePageTitle(book.title);
   const { state } = useLocation();
   const librarySearch = typeof state?.bookLibrarySearch === 'string' ? state.bookLibrarySearch : '';
   const pathway = MINI_PATHWAYS.find((entry) =>

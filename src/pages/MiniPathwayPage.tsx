@@ -7,6 +7,7 @@ import { PathwayWorksheet } from '../components/worksheets/PathwayWorksheet';
 import { getPathwayStep, MINI_PATHWAYS } from '../data/miniPathways';
 import { PHASE_MAP } from '../data/phases';
 import { useProgress } from '../hooks/useProgress';
+import { usePageTitle } from '../hooks/usePageTitle';
 import { activityReturn } from '../utils/activityReturn';
 
 const backLink = 'inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-slate-900';
@@ -19,6 +20,7 @@ export function MiniPathwayPage() {
   const pathway = MINI_PATHWAYS.find(({ id }) => id === pathwayId);
   const path = pathway ? `/pathways/${pathway.id}` : '/pathways';
   const step = pathway?.steps.find((entry) => getPathwayStep(entry).id === stepId);
+  usePageTitle(step ? getPathwayStep(step).title : pathway?.title);
   const backToPathway = !activityReturn(state, learner) && (
     <Link to={path} className={`no-print ${backLink}`}>
       <ArrowLeft size={16} aria-hidden="true" /> Back to {pathway?.title ?? 'pathways'}
