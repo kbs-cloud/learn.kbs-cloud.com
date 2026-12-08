@@ -124,22 +124,21 @@ export function generateWordSearch(options: {
     Array.from({ length: size }, () => ''),
   );
 
-  // Normalize, deduplicate, filter empty or longer-than-size, sort longest first
+  // Normalize and deduplicate, then place the longest words first.
   const seen = new Set<string>();
   const normalizedWords: string[] = [];
+  const unplacedWords: string[] = [];
   for (const raw of words) {
     const clean = raw.toUpperCase().replace(/[^A-Z]/g, '');
-    if (clean.length === 0 || clean.length > size || seen.has(clean)) {
-      continue;
-    }
+    if (!clean || seen.has(clean)) continue;
     seen.add(clean);
-    normalizedWords.push(clean);
+    if (clean.length > size) unplacedWords.push(clean);
+    else normalizedWords.push(clean);
   }
   normalizedWords.sort((a, b) => b.length - a.length);
 
   const directions = getAvailableDirections(allowDiagonal, allowBackward);
   const placedWords: PlacedWord[] = [];
-  const unplacedWords: string[] = [];
 
   for (const word of normalizedWords) {
     let placed = false;

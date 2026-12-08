@@ -438,18 +438,18 @@ function WordSearchStudio({ initialPackId, linked }: { initialPackId: string; li
                     />
                     Allow backward words
                   </label>
-                  {puzzle.unplacedWords.length > 0 && (
-                    <div className="rounded-xl border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-900">
-                      Could not fit: {puzzle.unplacedWords.join(', ')}. Try a larger
-                      grid or shorter words.
-                    </div>
-                  )}
                 </div>
               </div>
             )}
           </div>
         </details>
 
+        {puzzle.unplacedWords.length > 0 && (
+          <p role="status" className="break-words rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
+            These words did not fit in the grid. Try a larger grid or shorter words.
+            {' '}<strong>{puzzle.unplacedWords.join(', ')}</strong>
+          </p>
+        )}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
           <div className="flex flex-wrap items-center gap-3">
             <button
@@ -474,7 +474,7 @@ function WordSearchStudio({ initialPackId, linked }: { initialPackId: string; li
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#E85D4A] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#d64c3a]"
+            className="inline-flex items-center gap-2 rounded-xl bg-rose-800 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-rose-900"
           >
             <Printer className="h-4 w-4" />
             Print Worksheet
