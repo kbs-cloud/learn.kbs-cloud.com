@@ -7,6 +7,7 @@ import {
   Sparkles,
   Wand2,
 } from 'lucide-react';
+import { UnavailablePuzzlePack } from '../components/UnavailablePuzzlePack';
 import { PHASES, PHASE_MAP } from '../data/phases';
 import { WORD_SEARCH_PACKS } from '../data/wordSearchPacks';
 import { useProgress } from '../hooks/useProgress';
@@ -22,7 +23,11 @@ const arrowSteps = new Map<string, Cell>([
 
 export function WordSearchPage() {
   const [params] = useSearchParams();
-  const linkedPack = WORD_SEARCH_PACKS.find(({ id }) => id === params.get('pack'));
+  const packId = params.get('pack');
+  const linkedPack = WORD_SEARCH_PACKS.find(({ id }) => id === packId);
+  if (packId !== null && !linkedPack) {
+    return <UnavailablePuzzlePack title="Word search unavailable" browseTo="/word-search" browseLabel="Browse word searches" />;
+  }
   return <WordSearchStudio key={linkedPack?.id ?? 'browse'} initialPackId={linkedPack?.id ?? WORD_SEARCH_PACKS[0].id} linked={!!linkedPack} />;
 }
 

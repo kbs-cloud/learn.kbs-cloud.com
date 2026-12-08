@@ -10,6 +10,7 @@ import {
   Trash2,
   Wand2,
 } from 'lucide-react';
+import { UnavailablePuzzlePack } from '../components/UnavailablePuzzlePack';
 import { CROSSWORD_PACKS } from '../data/crosswordPacks';
 import { PHASES, PHASE_MAP } from '../data/phases';
 import { useProgress } from '../hooks/useProgress';
@@ -22,7 +23,11 @@ const printCellClass = 'print:h-[var(--crossword-print-cell)] print:w-[var(--cro
 
 export function CrosswordsPage() {
   const [params] = useSearchParams();
-  const linkedPack = CROSSWORD_PACKS.find(({ id }) => id === params.get('pack'));
+  const packId = params.get('pack');
+  const linkedPack = CROSSWORD_PACKS.find(({ id }) => id === packId);
+  if (packId !== null && !linkedPack) {
+    return <UnavailablePuzzlePack title="Crossword unavailable" browseTo="/crosswords" browseLabel="Browse crosswords" />;
+  }
   return <CrosswordsStudio key={linkedPack?.id ?? 'browse'} initialPackId={linkedPack?.id ?? CROSSWORD_PACKS[0].id} linked={!!linkedPack} />;
 }
 
