@@ -364,6 +364,7 @@ export const QUIZ_PACKS: QuizPack[] = [
     phase: 4,
     category: 'Math & Logic',
     description: 'Master multiplication facts, equivalent fractions, perimeter, and word-problem logic.',
+    skills: ['Multiplication', 'Division', 'Fractions', 'Perimeter'],
     questions: [
       {
         prompt: 'What is 7 × 8?',

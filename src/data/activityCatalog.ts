@@ -94,10 +94,10 @@ export const ACTIVITIES: ActivityResource[] = [
     id: `quiz-${pack.id}`, title: pack.title, completionId: `quiz-${pack.id}`,
     kind: 'practice', phase: pack.phase, printable: false,
     href: `/practice-sets?quiz=${pack.id}`,
-    skills: [pack.category], searchText: pack.description,
+    skills: [pack.category, ...(pack.skills ?? [])], searchText: pack.description,
   })),
   ...PHASES.map((phase): ActivityResource => ({
-    id: `worksheet-math-${phase.id}`, title: `${phase.shortName} Math Practice`,
+    id: `worksheet-math-${phase.id}`, title: `${phase.gradeRange} Math Practice`,
     kind: 'worksheet', phase: phase.id, printable: true,
     href: `/worksheets?tab=math&phase=${phase.id}`,
     skills: ['Math & Logic', ...mathSkills[phase.id]],

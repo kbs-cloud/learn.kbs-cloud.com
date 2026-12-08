@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import type { ActivityResource } from '../data/activityCatalog';
 import { PHASES, PHASE_MAP } from '../data/phases';
@@ -28,22 +28,39 @@ export function ActivityFinder({
   const query = params.get('q') ?? '';
   const phase = params.get('phase') ?? '';
   const skill = params.get('skill') ?? '';
+  const kind = params.get('kind') ?? '';
   const printable = params.has('print');
+  const [moreOpen, setMoreOpen] = useState(() => Boolean(kind || printable));
+  const searchInput = useRef<HTMLInputElement>(null);
   const limit = Math.max(pageSize, Number(params.get('limit')) || pageSize);
+  const hasFilters = Boolean(query || phase || skill || kind || printable);
+  const moreCount = Number(Boolean(kind)) + Number(printable);
+
+  function saveFilters(updated: URLSearchParams) {
+    if (rememberFilters) setUrlParams(updated, { replace: true, preventScrollReset: true });
+    else setLocalParams(updated);
+  }
 
   function setFilter(name: string, value: string) {
     const updated = new URLSearchParams(params);
     if (name !== 'limit') updated.delete('limit');
     if (value) updated.set(name, value);
     else updated.delete(name);
-    if (rememberFilters) setUrlParams(updated, { replace: true, preventScrollReset: true });
-    else setLocalParams(updated);
+    saveFilters(updated);
+  }
+
+  function clearFilters() {
+    const updated = new URLSearchParams(params);
+    for (const name of ['q', 'phase', 'skill', 'kind', 'print', 'limit']) updated.delete(name);
+    saveFilters(updated);
+    searchInput.current?.focus();
   }
   const skills = [...new Set(activities.flatMap((activity) => activity.skills))].sort((a, b) => a.localeCompare(b));
   const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const results = activities.filter((activity) => {
     if (phase && String(activity.phase) !== phase) return false;
     if (skill && !activity.skills.includes(skill)) return false;
+    if (kind && activity.kind !== kind) return false;
     if (printable && !activity.printable) return false;
     const text = [activity.title, kinds[activity.kind], ...activity.skills, activity.searchText].join(' ').toLowerCase();
     return tokens.every((word) => text.includes(word));
@@ -51,10 +68,10 @@ export function ActivityFinder({
 
   return (
     <div className="space-y-4">
-      <div className={onSelect ? 'grid gap-3 sm:grid-cols-2' : 'grid gap-3 sm:grid-cols-2 lg:grid-cols-4'}>
+      <div className={onSelect ? 'grid gap-3 sm:grid-cols-2' : 'grid gap-3 sm:grid-cols-2 lg:grid-cols-3'}>
         <label className="text-sm font-semibold text-slate-800">
           Search activities
-          <input type="search" className={field} value={query} placeholder="Title, topic, or skill"
+          <input ref={searchInput} type="search" className={field} value={query} placeholder="Title, topic, or skill"
             onChange={(event) => setFilter('q', event.target.value)} />
         </label>
         <label className="text-sm font-semibold text-slate-800">
@@ -73,15 +90,34 @@ export function ActivityFinder({
             {skills.map((name) => <option key={name}>{name}</option>)}
           </select>
         </label>
-        <label className="flex items-center gap-2 self-end py-2 text-sm font-semibold text-slate-800">
-          <input type="checkbox" className="h-4 w-4" checked={printable}
-            onChange={(event) => setFilter('print', event.target.checked ? '1' : '')} />
-          Printable only
-        </label>
       </div>
-      <p role="status" className="text-sm text-slate-600">
-        {results.length ? `${results.length} ${results.length === 1 ? 'activity' : 'activities'} found` : 'No activities match these filters.'}
-      </p>
+      <details open={moreOpen} onToggle={event => setMoreOpen(event.currentTarget.open)}
+        className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
+        <summary className="cursor-pointer text-sm font-semibold text-teal-900">
+          More filters{moreCount > 0 && ` (${moreCount} active)`}
+        </summary>
+        <div className="mt-2 grid items-end gap-3 sm:grid-cols-2">
+          <label className="text-sm font-semibold text-slate-800">
+            Activity type
+            <select className={field} value={kind} onChange={event => setFilter('kind', event.target.value)}>
+              <option value="">All types</option>
+              {Object.entries(kinds).map(([value, name]) => <option value={value} key={value}>{name}</option>)}
+            </select>
+          </label>
+          <label className="flex items-center gap-2 py-2 text-sm font-semibold text-slate-800">
+            <input type="checkbox" className="h-4 w-4" checked={printable}
+              onChange={event => setFilter('print', event.target.checked ? '1' : '')} />
+            Printable only
+          </label>
+        </div>
+      </details>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <p role="status" className="text-sm text-slate-600">
+          {results.length ? `${results.length} ${results.length === 1 ? 'activity' : 'activities'} found` : 'No activities match these filters.'}
+        </p>
+        {hasFilters && <button type="button" onClick={clearFilters}
+          className="py-2 text-sm font-semibold text-teal-800 underline underline-offset-2">Clear filters</button>}
+      </div>
       <ul className="grid gap-2 sm:grid-cols-2">
         {results.slice(0, limit).map((activity) => (
           <li key={activity.id} className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 p-3">
@@ -92,7 +128,7 @@ export function ActivityFinder({
                 </Link>
               )}
               <p className="text-xs text-slate-600">
-                {kinds[activity.kind]}{activity.phase && ` · ${PHASE_MAP[activity.phase].gradeRange}`}{activity.printable && ' · Printable'}
+                {kinds[activity.kind]}{activity.phase && ` · ${PHASE_MAP[activity.phase].gradeRange}`}{activity.printable ? ' · Printable' : ' · On-screen'}
               </p>
             </div>
             {onSelect && (

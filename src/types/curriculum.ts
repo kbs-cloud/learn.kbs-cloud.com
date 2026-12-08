@@ -96,5 +96,6 @@ export interface QuizPack {
   phase: PhaseId;
   category: string;
   description: string;
+  skills?: readonly string[];
   questions: QuizQuestion[];
 }
