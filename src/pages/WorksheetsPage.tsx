@@ -180,7 +180,8 @@ function LineArtShape({
 export function WorksheetsPage() {
   const [params] = useSearchParams();
   const tab = params.get('tab');
-  const phase = PHASES.find((entry) => String(entry.id) === params.get('phase'))?.id ?? 1;
+  const selectedPhase = PHASES.find((entry) => String(entry.id) === params.get('phase'))?.id;
+  const phase = selectedPhase ?? 1;
   const topic = worksheetTopics.find(entry => entry.tab === tab);
   usePageTitle(topic?.title);
   if (topic) {
@@ -198,7 +199,8 @@ export function WorksheetsPage() {
     );
   }
   const focused = tab === 'math' || tab === 'flashcards' || tab === 'shapes' || tab === 'handwriting';
-  const initialTab = focused ? tab : 'handwriting';
+  const defaultTab = !tab && selectedPhase ? 'math' : 'handwriting';
+  const initialTab = focused ? tab : defaultTab;
   const focus = mathPracticeTopics[phase].find(({ id }) => id === params.get('focus'))?.id ?? '';
   const deck = FLASHCARD_DECKS.find(({ id }) => id === params.get('deck')) ?? FLASHCARD_DECKS[0];
   return <WorksheetsStudio key={`${initialTab}:${phase}:${deck.id}:${focus}:${focused}`} initialTab={initialTab}
