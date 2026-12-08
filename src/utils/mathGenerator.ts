@@ -8,6 +8,34 @@ export interface MathProblem {
   visualIcon?: 'star' | 'apple' | 'circle';
 }
 
+type MathPracticeTopic = {
+  id: string;
+  label: string;
+  variants: readonly [number, ...number[]];
+};
+
+// Each topic uses the same problem variants as the mixed worksheet for its grade range.
+export const mathPracticeTopics: Record<PhaseId, readonly MathPracticeTopic[]> = {
+  1: [],
+  2: [
+    { id: 'addition', label: 'Addition', variants: [0] },
+    { id: 'subtraction', label: 'Subtraction', variants: [1] },
+  ],
+  3: [
+    { id: 'addition', label: 'Addition', variants: [0, 2] },
+    { id: 'subtraction', label: 'Subtraction', variants: [1] },
+  ],
+  4: [
+    { id: 'multiplication', label: 'Multiplication', variants: [0] },
+    { id: 'division', label: 'Division', variants: [1] },
+  ],
+  5: [
+    { id: 'multiplication', label: 'Multiplication', variants: [0] },
+    { id: 'order-of-operations', label: 'Order of Operations', variants: [2] },
+    { id: 'fractions', label: 'Fractions', variants: [3] },
+  ],
+};
+
 const VISUAL_ICONS: readonly ('star' | 'apple' | 'circle')[] = [
   'star',
   'apple',
@@ -38,8 +66,8 @@ function createPhase1Problem(index: number): MathProblem {
   };
 }
 
-function createPhase2Problem(index: number): MathProblem {
-  const isAddition = index % 2 === 0;
+function createPhase2Problem(index: number, variant = index % 2): MathProblem {
+  const isAddition = variant === 0;
   if (isAddition) {
     const a = randInt(1, 9);
     const b = randInt(1, 10 - a);
@@ -58,8 +86,7 @@ function createPhase2Problem(index: number): MathProblem {
   };
 }
 
-function createPhase3Problem(index: number): MathProblem {
-  const variant = index % 3;
+function createPhase3Problem(index: number, variant = index % 3): MathProblem {
   if (variant === 0) {
     const a = randInt(4, 15);
     const b = randInt(2, 20 - a);
@@ -87,10 +114,10 @@ function createPhase3Problem(index: number): MathProblem {
   };
 }
 
-function createPhase4Problem(index: number): MathProblem {
+function createPhase4Problem(index: number, variant = index % 2): MathProblem {
   const a = randInt(2, 12);
   const b = randInt(2, 12);
-  if (index % 2 === 0) {
+  if (variant === 0) {
     return {
       id: `p4-${index}`,
       prompt: `${a} × ${b} = ___`,
@@ -105,8 +132,7 @@ function createPhase4Problem(index: number): MathProblem {
   };
 }
 
-function createPhase5Problem(index: number): MathProblem {
-  const variant = index % 4;
+function createPhase5Problem(index: number, variant = index % 4): MathProblem {
   if (variant === 0) {
     const a = randInt(12, 48);
     const b = randInt(11, 25);
@@ -170,11 +196,12 @@ function createPhase5Problem(index: number): MathProblem {
 export function generateMathProblems(
   phase: PhaseId,
   count: number,
+  focus?: string,
 ): MathProblem[] {
   const problems: MathProblem[] = [];
   const seen = new Set<string>();
 
-  const generators: Record<PhaseId, (i: number) => MathProblem> = {
+  const generators: Record<PhaseId, (i: number, variant?: number) => MathProblem> = {
     1: createPhase1Problem,
     2: createPhase2Problem,
     3: createPhase3Problem,
@@ -183,14 +210,16 @@ export function generateMathProblems(
   };
 
   const generate = generators[phase];
+  const variants = mathPracticeTopics[phase].find(({ id }) => id === focus)?.variants;
 
   for (let i = 0; i < count; i++) {
-    let problem = generate(i);
+    const variant = variants?.[i % variants.length];
+    let problem = generate(i, variant);
     // Avoid duplicate equations on the same sheet when possible (Phase 1 has only 10 counts)
     if (phase !== 1) {
       let attempts = 0;
       while (seen.has(problem.prompt) && attempts < 10) {
-        problem = generate(i);
+        problem = generate(i, variant);
         attempts++;
       }
       seen.add(problem.prompt);

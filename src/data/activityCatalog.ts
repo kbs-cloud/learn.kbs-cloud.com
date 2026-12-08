@@ -9,6 +9,7 @@ import { QUIZ_PACKS } from './quizPacks';
 import { SPELLING_PACKS } from './spellingPacks';
 import { WORD_SEARCH_PACKS } from './wordSearchPacks';
 import { worksheetTopicHref, worksheetTopics } from './worksheetTopics';
+import { mathPracticeTopics } from '../utils/mathGenerator';
 
 export interface ActivityResource {
   id: string;
@@ -36,14 +37,6 @@ for (const pathway of MINI_PATHWAYS) {
     skillsByBook.set(step.book.id, skills);
   }
 }
-
-const mathSkills: Record<PhaseId, string[]> = {
-  1: ['Counting', 'Number Recognition'],
-  2: ['Addition', 'Subtraction'],
-  3: ['Addition', 'Subtraction'],
-  4: ['Multiplication', 'Division'],
-  5: ['Fractions', 'Multiplication', 'Order of Operations'],
-};
 
 export const ACTIVITIES: ActivityResource[] = [
   ...MINI_PATHWAYS.flatMap((pathway) => pathway.steps.flatMap((step): ActivityResource[] => {
@@ -97,12 +90,23 @@ export const ACTIVITIES: ActivityResource[] = [
     href: `/practice-sets?quiz=${pack.id}`,
     skills: [pack.category, ...(pack.skills ?? [])], searchText: pack.description,
   })),
-  ...PHASES.map((phase): ActivityResource => ({
-    id: `worksheet-math-${phase.id}`, title: `${phase.gradeRange} Math Practice`,
-    kind: 'worksheet', phase: phase.id, printable: true,
-    href: `/worksheets?tab=math&phase=${phase.id}`,
-    skills: ['Math & Logic', ...mathSkills[phase.id]],
-  })),
+  ...PHASES.flatMap((phase): ActivityResource[] => {
+    const base = `/worksheets?tab=math&phase=${phase.id}`;
+    return [
+      {
+        id: `worksheet-math-${phase.id}`, title: `${phase.gradeRange} Math Practice`,
+        kind: 'worksheet', phase: phase.id, printable: true,
+        href: base,
+        skills: phase.id === 1 ? ['Math & Logic', 'Counting', 'Number Recognition'] : ['Math & Logic'],
+      },
+      ...mathPracticeTopics[phase.id].map((topic): ActivityResource => ({
+        id: `worksheet-math-${phase.id}-${topic.id}`, title: `${topic.label} Practice`,
+        kind: 'worksheet', phase: phase.id, printable: true,
+        href: `${base}&focus=${topic.id}`,
+        skills: ['Math & Logic', topic.label],
+      })),
+    ];
+  }),
   ...worksheetTopics.flatMap(topic => topic.phases.map((phase): ActivityResource => ({
     id: `worksheet-${topic.tab}-${phase}`,
     title: topic.title,

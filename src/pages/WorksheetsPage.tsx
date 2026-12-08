@@ -25,7 +25,7 @@ import type { PhaseId } from '../types/curriculum';
 import { PHASES, PHASE_MAP } from '../data/phases';
 import { FLASHCARD_DECKS } from '../data/flashcards';
 import { worksheetTopicHref, worksheetTopics } from '../data/worksheetTopics';
-import { generateMathProblems, type MathProblem } from '../utils/mathGenerator';
+import { generateMathProblems, mathPracticeTopics, type MathProblem } from '../utils/mathGenerator';
 
 type WorksheetTab = 'handwriting' | 'math' | 'flashcards' | 'shapes';
 type HandwritingMode = 'single' | 'all-az' | 'vowels' | 'custom';
@@ -194,15 +194,17 @@ export function WorksheetsPage() {
     );
   }
   const initialTab = tab === 'math' || tab === 'flashcards' || tab === 'shapes' ? tab : 'handwriting';
+  const focus = mathPracticeTopics[phase].find(({ id }) => id === params.get('focus'))?.id ?? '';
   const deck = FLASHCARD_DECKS.find(({ id }) => id === params.get('deck')) ?? FLASHCARD_DECKS[0];
-  return <WorksheetsStudio key={`${initialTab}:${phase}:${deck.id}`} initialTab={initialTab}
-    initialPhase={phase} initialDeckId={deck.id} />;
+  return <WorksheetsStudio key={`${initialTab}:${phase}:${deck.id}:${focus}`} initialTab={initialTab}
+    initialPhase={phase} initialDeckId={deck.id} initialMathFocus={focus} />;
 }
 
-function WorksheetsStudio({ initialTab, initialPhase, initialDeckId }: {
+function WorksheetsStudio({ initialTab, initialPhase, initialDeckId, initialMathFocus }: {
   initialTab: WorksheetTab;
   initialPhase: PhaseId;
   initialDeckId: string;
+  initialMathFocus: string;
 }) {
   const [activeTab, setActiveTab] = useState(initialTab);
 
@@ -213,14 +215,18 @@ function WorksheetsStudio({ initialTab, initialPhase, initialDeckId }: {
 
   // Math state
   const [mathPhase, setMathPhase] = useState(initialPhase);
+  const [mathFocus, setMathFocus] = useState(initialMathFocus);
   const [mathCount, setMathCount] = useState<12 | 16 | 20>(12);
   const [includeAnswerKey, setIncludeAnswerKey] = useState<boolean>(true);
   const [mathSeed, setMathSeed] = useState<number>(0);
+  const availableTopics = mathPracticeTopics[mathPhase];
+  const mathTopic = availableTopics.find(({ id }) => id === mathFocus);
+  const mathTitle = mathTopic ? `${mathTopic.label} Practice` : 'Math Practice';
 
   const mathProblems: MathProblem[] = useMemo(() => {
     void mathSeed;
-    return generateMathProblems(mathPhase, mathCount);
-  }, [mathPhase, mathCount, mathSeed]);
+    return generateMathProblems(mathPhase, mathCount, mathFocus);
+  }, [mathPhase, mathCount, mathSeed, mathFocus]);
 
   // Flashcards state
   const [selectedDeckId, setSelectedDeckId] = useState(initialDeckId);
@@ -481,9 +487,11 @@ function WorksheetsStudio({ initialTab, initialPhase, initialDeckId }: {
                   <select
                     id="math-phase-select"
                     value={mathPhase}
-                    onChange={(e) =>
-                      setMathPhase(Number(e.target.value) as PhaseId)
-                    }
+                    onChange={event => {
+                      const phase = Number(event.target.value) as PhaseId;
+                      setMathPhase(phase);
+                      if (!mathPracticeTopics[phase].some(({ id }) => id === mathFocus)) setMathFocus('');
+                    }}
                     className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-800"
                   >
                     {PHASES.map((p) => (
@@ -493,6 +501,17 @@ function WorksheetsStudio({ initialTab, initialPhase, initialDeckId }: {
                     ))}
                   </select>
                 </div>
+
+                {availableTopics.length > 0 && (
+                  <label className="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-700">
+                    Skill
+                    <select value={mathFocus} onChange={event => setMathFocus(event.target.value)}
+                      className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-medium text-slate-800">
+                      <option value="">Mixed practice</option>
+                      {availableTopics.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+                    </select>
+                  </label>
+                )}
 
                 <div className="flex items-center gap-1.5">
                   <span className="text-sm font-semibold text-slate-700">
@@ -657,8 +676,8 @@ function WorksheetsStudio({ initialTab, initialPhase, initialDeckId }: {
         {activeTab === 'math' && (
           <div>
             <PrintableSheetHeader
-              title={`Math Practice — ${PHASE_MAP[mathPhase].shortName}: ${PHASE_MAP[mathPhase].name}`}
-              subtitle={`${PHASE_MAP[mathPhase].gradeRange} • ${mathCount} Problems`}
+              title={mathTitle}
+              subtitle={`${PHASE_MAP[mathPhase].gradeRange} · ${mathCount} problems`}
             />
 
             <div
@@ -699,7 +718,7 @@ function WorksheetsStudio({ initialTab, initialPhase, initialDeckId }: {
             {includeAnswerKey && (
               <div className="hidden print-only print-page-break">
                 <h3 className="mb-4 text-lg font-bold text-slate-900">
-                  Answer Key — {PHASE_MAP[mathPhase].shortName} Math Practice
+                  Answer Key — {mathTitle}
                 </h3>
                 <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
                   {mathProblems.map((prob, idx) => (
