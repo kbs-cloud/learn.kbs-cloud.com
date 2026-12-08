@@ -247,11 +247,14 @@ async function managePathways(updatePathways: (data: Workspace, key: string, act
   });
   void sync();
 }
-export async function savePathway(pathway: CustomPathway) {
+export async function savePathway(pathway: CustomPathway, { activate = false } = {}) {
   const validated = readPathway(pathway);
   if (!validated) throw new Error('Enter a pathway title and choose 1 to 24 different activities.');
   await managePathways((data, key, active) => {
-    record(data, key, { id: crypto.randomUUID(), profile: active, kind: 'pathway-save', pathway: validated });
+    record(data, key, {
+      id: crypto.randomUUID(), profile: active, kind: 'pathway-save', pathway: validated,
+      activate: activate ? true : undefined,
+    });
   });
 }
 export async function removePathway(pathwayId: string) {

@@ -38,6 +38,9 @@ export function CustomPathwayPage() {
       <Link to="/pathways" className={backClass}><ArrowLeft size={16} /> Back to pathways</Link>
       <div className="space-y-2">
         <h1 className="font-display text-3xl font-bold break-words">{pathway.title}</h1>
+        {learner?.activePathwayId === pathway.id && <p className="text-sm font-semibold text-teal-800">
+          Active for {learner.name}
+        </p>}
         <p className="text-sm font-semibold text-teal-800">{completedCount} of {rows.length} steps complete</p>
       </div>
       {learner?.role === 'owner' && (
@@ -111,6 +114,8 @@ function CustomPathwayForm({ learner, pathway, initialTitle, initialSteps }: {
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const backPath = pathway ? customPathwayPath(pathway.id) : '/pathways';
+  const currentPathway = learner.pathways?.find(entry => entry.id === learner.activePathwayId) ??
+    MINI_PATHWAYS.find(entry => entry.id === learner.activePathwayId);
 
   function addStep(activity: ActivityResource) {
     if (saving) return;
@@ -137,16 +142,18 @@ function CustomPathwayForm({ learner, pathway, initialTitle, initialSteps }: {
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (saving) return;
     if (!title.trim() || !steps.length) {
       setError('Enter a pathway name and add at least one activity.');
       return;
     }
     const id = pathway?.id ?? crypto.randomUUID();
     const practiceSets = sets.filter(set => steps.includes(`spelling-${set.id}`));
+    const activate = !pathway && (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'start';
     setSaving(true);
     setError('');
     try {
-      await savePathway({ id, title: title.trim(), steps, practiceSets });
+      await savePathway({ id, title: title.trim(), steps, practiceSets }, { activate });
       navigate(customPathwayPath(id), { replace: true });
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Could not save the pathway.');
@@ -207,7 +214,20 @@ function CustomPathwayForm({ learner, pathway, initialTitle, initialSteps }: {
                   })}
                 </ol>
               ) : <p className="text-sm text-slate-600">Add books, worksheets, puzzles, or practice from the activity finder.</p>}
-              <button type="submit" className={primaryClass}>{saving ? 'Saving…' : 'Save pathway'}</button>
+              <div className="flex flex-wrap gap-2">
+                <button type="submit" className={pathway ? primaryClass : 'learn-primary'}>Save pathway</button>
+                {!pathway && (
+                  <button type="submit" value="start" className={primaryClass} aria-describedby="start-pathway-help">
+                    Save and start pathway
+                  </button>
+                )}
+              </div>
+              {!pathway && (
+                <p id="start-pathway-help" className="text-sm text-slate-600">
+                  Start this pathway to set the next activity for {learner.name}.
+                  {currentPathway && <> This replaces <strong>{currentPathway.title}</strong> as the active pathway.</>}
+                </p>
+              )}
             </fieldset>
           </form>
           {pathway && (confirmDelete ? (
@@ -226,7 +246,7 @@ function CustomPathwayForm({ learner, pathway, initialTitle, initialSteps }: {
             </button>
           ))}
           {error && <p role="alert" className="text-sm font-semibold text-red-800">{error}</p>}
-          <p role="status" className="text-sm text-teal-800">{message}</p>
+          <p role="status" className="text-sm text-teal-800">{saving ? 'Saving…' : message}</p>
         </div>
         <ActivityFinder activities={activities} onSelect={addStep} />
       </div>
