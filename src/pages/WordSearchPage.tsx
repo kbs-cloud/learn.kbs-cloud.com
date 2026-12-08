@@ -10,6 +10,7 @@ import {
 import { PHASES, PHASE_MAP } from '../data/phases';
 import { WORD_SEARCH_PACKS } from '../data/wordSearchPacks';
 import { useProgress } from '../hooks/useProgress';
+import { usePageTitle } from '../hooks/usePageTitle';
 import type { PhaseId } from '../types/curriculum';
 import { generateWordSearch } from '../utils/wordSearchGenerator';
 
@@ -106,6 +107,7 @@ function WordSearchStudio({ initialPackId, linked }: { initialPackId: string; li
     customDiagonal,
     customBackward,
   ]);
+  usePageTitle(puzzleConfig.title);
 
   const puzzle = useMemo(
     () =>
@@ -363,10 +365,11 @@ function WordSearchStudio({ initialPackId, linked }: { initialPackId: string; li
               <div className="grid gap-4 md:grid-cols-2">
                 <div className="space-y-3">
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+                    <label htmlFor="word-search-title" className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
                       Worksheet Title
                     </label>
                     <input
+                      id="word-search-title"
                       type="text"
                       value={customTitle}
                       onChange={(e) => setCustomTitle(e.target.value)}

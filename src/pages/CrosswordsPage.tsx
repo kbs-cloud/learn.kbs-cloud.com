@@ -13,6 +13,7 @@ import {
 import { CROSSWORD_PACKS } from '../data/crosswordPacks';
 import { PHASE_MAP } from '../data/phases';
 import { useProgress } from '../hooks/useProgress';
+import { usePageTitle } from '../hooks/usePageTitle';
 import { generateCrossword } from '../utils/crosswordGenerator';
 
 type Direction = 'across' | 'down';
@@ -83,6 +84,7 @@ function CrosswordsStudio({ initialPackId, linked }: { initialPackId: string; li
       entries: customEntries.filter((e) => e.word.trim().length >= 2),
     };
   }, [mode, activePack, customTitle, customEntries]);
+  usePageTitle(activeConfig.title);
 
   const crossword = useMemo(
     () => generateCrossword(activeConfig.entries),
@@ -353,10 +355,11 @@ function CrosswordsStudio({ initialPackId, linked }: { initialPackId: string; li
               <div className="space-y-3">
                 <div className="flex flex-col sm:flex-row gap-3 sm:items-end">
                   <div className="flex-1">
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+                    <label htmlFor="crossword-title" className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
                       Puzzle Title
                     </label>
                     <input
+                      id="crossword-title"
                       type="text"
                       value={customTitle}
                       onChange={(e) => setCustomTitle(e.target.value)}
