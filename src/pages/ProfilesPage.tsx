@@ -99,16 +99,25 @@ function ProfileDetail({ p, pinned, cloud, headingRef }: {
     {p.access === 'read' && <p>You can view this learner’s work. Their owner manages editing access.</p>}
     {(['Completed activities','Favorites'] as const).map((title,i) => {
       const ids = i ? p.favoriteIds : p.completedIds;
+      const linkedActivities = ids.flatMap(id => {
+        const activity = activities.get(id);
+        return activity ? [{ id, activity }] : [];
+      });
+      const unavailable = ids.length - linkedActivities.length;
       return <details key={title} open={!i || undefined}><summary>{title} ({ids.length})</summary>
         {ids.length ? <ul className="my-2 list-disc space-y-1 pl-5">
-          {ids.map(id => {
-            const activity = activities.get(id);
-            return <li key={id} className="break-words">{activity ? (
+          {linkedActivities.map(({ id, activity }) => (
+            <li key={id} className="break-words">
               <Link to={activity.href} state={{ fromLearnerProfile: p.id }}
                 className="font-medium text-teal-800 underline underline-offset-4">{activity.title}</Link>
-            ) : id}</li>;
-          })}
-        </ul> : <p>{i ? 'Favorite books will appear here.' : 'Finished books, puzzles, and practice packs will appear here.'}</p>}
+            </li>
+          ))}
+          {unavailable > 0 && (
+            <li className="text-sm text-slate-600">
+              {unavailable === 1 ? '1 activity is' : `${unavailable} activities are`} unavailable on this device.
+            </li>
+          )}
+        </ul> : <p>{i ? 'Favorite books will appear here.' : 'Finished books, worksheets, puzzles, and practice will appear here.'}</p>}
       </details>;
     })}
     {p.role === 'owner' && <details><summary>Learner name</summary>
