@@ -49,6 +49,8 @@ export function ActivityFinder({
   const searchInput = useRef<HTMLInputElement>(null);
   const gradeInput = useRef<HTMLSelectElement>(null);
   const resultCount = useRef<HTMLParagraphElement>(null);
+  const resultList = useRef<HTMLUListElement>(null);
+  const firstNewResult = useRef<number | null>(null);
   const limit = Math.max(pageSize, Number(params.get('limit')) || pageSize);
   const hasFilters = Boolean(query || phase || skill || kind || printable);
   const moreCount = Number(Boolean(kind)) + Number(printable);
@@ -60,6 +62,13 @@ export function ActivityFinder({
   useEffect(() => {
     if (rememberFilters && navigationType !== 'REPLACE') setQuery(urlQuery);
   }, [locationKey, navigationType, rememberFilters, urlQuery]);
+
+  useEffect(() => {
+    if (firstNewResult.current === null) return;
+    const row = resultList.current?.children[firstNewResult.current];
+    firstNewResult.current = null;
+    if (row instanceof HTMLElement) row.focus();
+  }, [limit]);
 
   function saveFilters(updated: URLSearchParams) {
     if (rememberFilters) setUrlParams(updated, { replace: true, preventScrollReset: true });
@@ -209,11 +218,12 @@ export function ActivityFinder({
           </div>
         </div>
       )}
-      <ul className="grid gap-2 sm:grid-cols-2">
+      <ul ref={resultList} className="grid gap-2 sm:grid-cols-2">
         {results.slice(0, limit).map(activity => {
           const added = selectedIds.includes(activity.id);
           return (
-            <li key={activity.id} className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 p-3">
+            <li key={activity.id} tabIndex={-1}
+              className="flex scroll-mt-24 items-start justify-between gap-3 rounded-xl border border-slate-200 p-3">
               <div className="min-w-0">
                 {onSelect ? <p className="break-words font-semibold text-slate-900">{activity.title}</p> : (
                   <Link to={activity.href} state={rememberFilters ? { activityFinderSearch: resultSearch ? `?${resultSearch}` : '' } : undefined}
@@ -239,7 +249,10 @@ export function ActivityFinder({
         })}
       </ul>
       {results.length > limit && (
-        <button type="button" className="learn-primary" onClick={() => setFilter('limit', String(limit + pageSize))}>Show more activities</button>
+        <button type="button" className="learn-primary" onClick={() => {
+          firstNewResult.current = Math.floor(limit);
+          setFilter('limit', String(limit + pageSize));
+        }}>Show more activities</button>
       )}
     </div>
   );
