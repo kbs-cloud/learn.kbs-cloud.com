@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   CheckCircle2,
@@ -17,14 +17,17 @@ type Cell = { r: number; c: number };
 
 export function WordSearchPage() {
   const [params] = useSearchParams();
-  const initialPackId = WORD_SEARCH_PACKS.find(({ id }) => id === params.get('pack'))?.id ?? WORD_SEARCH_PACKS[0].id;
-  return <WordSearchStudio key={initialPackId} initialPackId={initialPackId} />;
+  const linkedPack = WORD_SEARCH_PACKS.find(({ id }) => id === params.get('pack'));
+  return <WordSearchStudio key={linkedPack?.id ?? 'browse'} initialPackId={linkedPack?.id ?? WORD_SEARCH_PACKS[0].id} linked={!!linkedPack} />;
 }
 
-function WordSearchStudio({ initialPackId }: { initialPackId: string }) {
+function WordSearchStudio({ initialPackId, linked }: { initialPackId: string; linked: boolean }) {
   const [mode, setMode] = useState<'curated' | 'custom'>('curated');
   const [phaseFilter, setPhaseFilter] = useState<PhaseId | 'all'>('all');
   const [selectedPackId, setSelectedPackId] = useState(initialPackId);
+  const [pickerOpen, setPickerOpen] = useState(!linked);
+  const pickerSummary = useRef<HTMLElement>(null);
+  const focused = linked && mode === 'curated';
 
   // Custom generator state
   const [customTitle, setCustomTitle] = useState('My Custom Word Search');
@@ -161,6 +164,10 @@ function WordSearchStudio({ initialPackId }: { initialPackId: string }) {
 
   function handleSelectPack(packId: string) {
     setSelectedPackId(packId);
+    if (linked) {
+      setPickerOpen(false);
+      pickerSummary.current?.focus();
+    }
     resetPuzzle();
   }
 
@@ -212,207 +219,207 @@ function WordSearchStudio({ initialPackId }: { initialPackId: string }) {
   const phaseInfo = PHASE_MAP[puzzleConfig.phase];
 
   return (
-    <div className="space-y-6">
-      <div className="no-print flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="font-display text-3xl font-bold text-slate-900">
-            Word Search Studio
-          </h1>
-          <p className="mt-1 text-slate-600">
-            Play interactively on screen or print crisp worksheets with an optional
-            answer key. Click a word&apos;s first letter, then its last letter!
-            {puzzle.placedWords.some(({ word }) => word.length === 1) && ' For a one-letter word, select the same tile twice.'}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              setMode('curated');
-              resetPuzzle();
-            }}
-            className={`rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
-              mode === 'curated'
-                ? 'bg-slate-900 text-white'
-                : 'bg-white border border-slate-200 text-slate-700 hover:bg-amber-50'
-            }`}
-          >
-            Curated Packs
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMode('custom');
-              resetPuzzle();
-            }}
-            className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
-              mode === 'custom'
-                ? 'bg-slate-900 text-white'
-                : 'bg-white border border-slate-200 text-slate-700 hover:bg-amber-50'
-            }`}
-          >
-            <Wand2 className="h-4 w-4" />
-            Custom Generator
-          </button>
-        </div>
+    <div className="space-y-4">
+      <div className="no-print">
+        <h1 className="font-display text-3xl font-bold text-slate-900">
+          {focused ? puzzleConfig.title : 'Word Search Studio'}
+        </h1>
+        <p className="mt-1 text-slate-600">
+          Select the first and last tile of each word.
+          {puzzle.placedWords.some(({ word }) => word.length === 1) && ' For a one-letter word, select the same tile twice.'}
+        </p>
       </div>
 
-      {/* Controls Panel */}
       <div className="no-print rounded-2xl border border-amber-200/80 bg-white p-4 sm:p-5 shadow-sm space-y-4">
-        {mode === 'curated' ? (
-          <>
+        <details open={pickerOpen} onToggle={event => setPickerOpen(event.currentTarget.open)}>
+          <summary ref={pickerSummary} className="cursor-pointer text-sm font-semibold text-teal-900">Browse word searches or make your own</summary>
+          <div className="mt-3 space-y-4">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 mr-1">
-                Filter Phase:
-              </span>
               <button
                 type="button"
-                onClick={() => setPhaseFilter('all')}
-                className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                  phaseFilter === 'all'
+                onClick={() => {
+                  setMode('curated');
+                  resetPuzzle();
+                }}
+                className={`rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
+                  mode === 'curated'
                     ? 'bg-slate-900 text-white'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                    : 'bg-white border border-slate-200 text-slate-700 hover:bg-amber-50'
                 }`}
               >
-                All Phases
+                Curated Packs
               </button>
-              {PHASES.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => setPhaseFilter(p.id)}
-                  className={`rounded-full px-3 py-1 text-xs font-semibold border ${
-                    phaseFilter === p.id
-                      ? 'bg-slate-900 text-white border-slate-900'
-                      : `${p.badgeClass} hover:opacity-85`
-                  }`}
-                >
-                  {p.shortName}
-                </button>
-              ))}
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('custom');
+                  resetPuzzle();
+                }}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
+                  mode === 'custom'
+                    ? 'bg-slate-900 text-white'
+                    : 'bg-white border border-slate-200 text-slate-700 hover:bg-amber-50'
+                }`}
+              >
+                <Wand2 className="h-4 w-4" />
+                Custom Generator
+              </button>
             </div>
-
-            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-              {filteredPacks.map((pack) => {
-                const active = pack.id === activePack.id;
-                const done = isCompleted(pack.id);
-                const pInfo = PHASE_MAP[pack.phase];
-                return (
+            {mode === 'curated' ? (
+              <>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-500 mr-1">
+                    Filter Phase:
+                  </span>
                   <button
-                    key={pack.id}
                     type="button"
-                    onClick={() => handleSelectPack(pack.id)}
-                    className={`text-left rounded-xl border p-3 transition-all ${
-                      active
-                        ? 'border-slate-900 bg-amber-50/70 ring-1 ring-slate-900'
-                        : 'border-slate-200 bg-white hover:border-amber-300'
+                    onClick={() => setPhaseFilter('all')}
+                    className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                      phaseFilter === 'all'
+                        ? 'bg-slate-900 text-white'
+                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span
-                        className={`inline-block rounded-full border px-2 py-0.5 text-[11px] font-bold ${pInfo.badgeClass}`}
-                      >
-                        {pInfo.shortName}
-                      </span>
-                      {done && (
-                        <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
-                      )}
-                    </div>
-                    <div className="mt-1.5 font-display font-bold text-sm text-slate-900">
-                      {pack.title}
-                    </div>
-                    <div className="text-xs text-slate-500">
-                      {pack.words.length} words • {pack.gridSize}×{pack.gridSize}
-                    </div>
+                    All Phases
                   </button>
-                );
-              })}
-            </div>
-          </>
-        ) : (
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-3">
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
-                  Worksheet Title
-                </label>
-                <input
-                  type="text"
-                  value={customTitle}
-                  onChange={(e) => setCustomTitle(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
-                  placeholder="Spelling Week 4"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
-                  Words (one per line or comma-separated)
-                </label>
-                <textarea
-                  rows={5}
-                  value={customWordsText}
-                  onChange={(e) => {
-                    setCustomWordsText(e.target.value);
-                    resetPuzzle();
-                  }}
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono focus:border-slate-900 focus:outline-none"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-3">
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
-                  Grid Size: {customSize}×{customSize}
-                </label>
-                <select
-                  value={customSize}
-                  onChange={(e) => {
-                    setCustomSize(Number(e.target.value));
-                    resetPuzzle();
-                  }}
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
-                >
-                  <option value={8}>8 × 8 (Early / Small)</option>
-                  <option value={10}>10 × 10 (Standard)</option>
-                  <option value={12}>12 × 12 (Medium)</option>
-                  <option value={15}>15 × 15 (Challenge)</option>
-                </select>
-              </div>
-              <label className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={customDiagonal}
-                  onChange={(e) => {
-                    setCustomDiagonal(e.target.checked);
-                    resetPuzzle();
-                  }}
-                  className="rounded border-slate-300"
-                />
-                Allow diagonal words
-              </label>
-              <label className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={customBackward}
-                  onChange={(e) => {
-                    setCustomBackward(e.target.checked);
-                    resetPuzzle();
-                  }}
-                  className="rounded border-slate-300"
-                />
-                Allow backward words
-              </label>
-              {puzzle.unplacedWords.length > 0 && (
-                <div className="rounded-xl border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-900">
-                  Could not fit: {puzzle.unplacedWords.join(', ')}. Try a larger
-                  grid or shorter words.
+                  {PHASES.map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => setPhaseFilter(p.id)}
+                      className={`rounded-full px-3 py-1 text-xs font-semibold border ${
+                        phaseFilter === p.id
+                          ? 'bg-slate-900 text-white border-slate-900'
+                          : `${p.badgeClass} hover:opacity-85`
+                      }`}
+                    >
+                      {p.shortName}
+                    </button>
+                  ))}
                 </div>
-              )}
-            </div>
+
+                <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                  {filteredPacks.map((pack) => {
+                    const active = pack.id === activePack.id;
+                    const done = isCompleted(pack.id);
+                    const pInfo = PHASE_MAP[pack.phase];
+                    return (
+                      <button
+                        key={pack.id}
+                        type="button"
+                        onClick={() => handleSelectPack(pack.id)}
+                        className={`text-left rounded-xl border p-3 transition-all ${
+                          active
+                            ? 'border-slate-900 bg-amber-50/70 ring-1 ring-slate-900'
+                            : 'border-slate-200 bg-white hover:border-amber-300'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span
+                            className={`inline-block rounded-full border px-2 py-0.5 text-[11px] font-bold ${pInfo.badgeClass}`}
+                          >
+                            {pInfo.shortName}
+                          </span>
+                          {done && (
+                            <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+                          )}
+                        </div>
+                        <div className="mt-1.5 font-display font-bold text-sm text-slate-900">
+                          {pack.title}
+                        </div>
+                        <div className="text-xs text-slate-500">
+                          {pack.words.length} words • {pack.gridSize}×{pack.gridSize}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            ) : (
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="space-y-3">
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+                      Worksheet Title
+                    </label>
+                    <input
+                      type="text"
+                      value={customTitle}
+                      onChange={(e) => setCustomTitle(e.target.value)}
+                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+                      placeholder="Spelling Week 4"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+                      Words (one per line or comma-separated)
+                    </label>
+                    <textarea
+                      rows={5}
+                      value={customWordsText}
+                      onChange={(e) => {
+                        setCustomWordsText(e.target.value);
+                        resetPuzzle();
+                      }}
+                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono focus:border-slate-900 focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-3">
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+                      Grid Size: {customSize}×{customSize}
+                    </label>
+                    <select
+                      value={customSize}
+                      onChange={(e) => {
+                        setCustomSize(Number(e.target.value));
+                        resetPuzzle();
+                      }}
+                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
+                    >
+                      <option value={8}>8 × 8 (Early / Small)</option>
+                      <option value={10}>10 × 10 (Standard)</option>
+                      <option value={12}>12 × 12 (Medium)</option>
+                      <option value={15}>15 × 15 (Challenge)</option>
+                    </select>
+                  </div>
+                  <label className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={customDiagonal}
+                      onChange={(e) => {
+                        setCustomDiagonal(e.target.checked);
+                        resetPuzzle();
+                      }}
+                      className="rounded border-slate-300"
+                    />
+                    Allow diagonal words
+                  </label>
+                  <label className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={customBackward}
+                      onChange={(e) => {
+                        setCustomBackward(e.target.checked);
+                        resetPuzzle();
+                      }}
+                      className="rounded border-slate-300"
+                    />
+                    Allow backward words
+                  </label>
+                  {puzzle.unplacedWords.length > 0 && (
+                    <div className="rounded-xl border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-900">
+                      Could not fit: {puzzle.unplacedWords.join(', ')}. Try a larger
+                      grid or shorter words.
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
-        )}
+        </details>
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
           <div className="flex flex-wrap items-center gap-3">
@@ -471,7 +478,7 @@ function WordSearchStudio({ initialPackId }: { initialPackId: string }) {
 
       {/* Printable Puzzle Sheet */}
       <section className="print-clean-card rounded-2xl border border-slate-200 bg-white p-5 sm:p-8 shadow-sm">
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-4 mb-6">
+        <div className={`flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-4 mb-6 ${focused ? 'hidden print:flex' : 'flex'}`}>
           <div>
             <div className="flex items-center gap-2 mb-1">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
@@ -495,9 +502,9 @@ function WordSearchStudio({ initialPackId }: { initialPackId: string }) {
         </div>
 
         <div className="flex flex-col lg:flex-row items-center lg:items-start gap-8">
-          <div className="w-full flex justify-center overflow-x-auto">
+          <div className="flex w-full overflow-x-auto">
             <div
-              className="inline-grid border-2 border-slate-800 bg-white select-none"
+              className="mx-auto inline-grid shrink-0 select-none border-2 border-slate-800 bg-white"
               style={{
                 gridTemplateColumns: `repeat(${puzzle.grid.length}, minmax(0, 1fr))`,
               }}

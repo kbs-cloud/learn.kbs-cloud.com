@@ -20,13 +20,16 @@ const oppositeDirection = { across: 'down', down: 'across' } as const;
 
 export function CrosswordsPage() {
   const [params] = useSearchParams();
-  const initialPackId = CROSSWORD_PACKS.find(({ id }) => id === params.get('pack'))?.id ?? CROSSWORD_PACKS[0].id;
-  return <CrosswordsStudio key={initialPackId} initialPackId={initialPackId} />;
+  const linkedPack = CROSSWORD_PACKS.find(({ id }) => id === params.get('pack'));
+  return <CrosswordsStudio key={linkedPack?.id ?? 'browse'} initialPackId={linkedPack?.id ?? CROSSWORD_PACKS[0].id} linked={!!linkedPack} />;
 }
 
-function CrosswordsStudio({ initialPackId }: { initialPackId: string }) {
+function CrosswordsStudio({ initialPackId, linked }: { initialPackId: string; linked: boolean }) {
   const [mode, setMode] = useState<'curated' | 'custom'>('curated');
   const [selectedPackId, setSelectedPackId] = useState(initialPackId);
+  const [pickerOpen, setPickerOpen] = useState(!linked);
+  const pickerSummary = useRef<HTMLElement>(null);
+  const focused = linked && mode === 'curated';
 
   // Custom crossword builder
   const [customTitle, setCustomTitle] = useState('My Custom Crossword');
@@ -93,6 +96,10 @@ function CrosswordsStudio({ initialPackId }: { initialPackId: string }) {
 
   function handleSelectPack(id: string) {
     setSelectedPackId(id);
+    if (linked) {
+      setPickerOpen(false);
+      pickerSummary.current?.focus();
+    }
     resetBoard();
   }
 
@@ -252,164 +259,162 @@ function CrosswordsStudio({ initialPackId }: { initialPackId: string }) {
   const phaseInfo = PHASE_MAP[activeConfig.phase];
 
   return (
-    <div className="space-y-6">
-      <div className="no-print flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="font-display text-3xl font-bold text-slate-900">
-            Crossword Puzzles
-          </h1>
-          <p className="mt-1 text-slate-600">
-            Designed for growing &amp; older learners (Phases 3–5). Solve online
-            with arrow keys or print with a separate Answer Key.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              setMode('curated');
-              resetBoard();
-            }}
-            className={`rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
-              mode === 'curated'
-                ? 'bg-slate-900 text-white'
-                : 'bg-white border border-slate-200 text-slate-700 hover:bg-amber-50'
-            }`}
-          >
-            Curated Packs
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMode('custom');
-              resetBoard();
-            }}
-            className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
-              mode === 'custom'
-                ? 'bg-slate-900 text-white'
-                : 'bg-white border border-slate-200 text-slate-700 hover:bg-amber-50'
-            }`}
-          >
-            <Wand2 className="h-4 w-4" />
-            Custom Builder
-          </button>
-        </div>
+    <div className="space-y-4">
+      <div className="no-print">
+        <h1 className="font-display text-3xl font-bold text-slate-900">
+          {focused ? activeConfig.title : 'Crossword Puzzles'}
+        </h1>
+        <p className="mt-1 text-slate-600">Choose a tile, then type to fill the word.</p>
       </div>
 
-      {/* Controls */}
       <div className="no-print rounded-2xl border border-amber-200/80 bg-white p-4 sm:p-5 shadow-sm space-y-4">
-        {mode === 'curated' ? (
-          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-            {CROSSWORD_PACKS.map((pack) => {
-              const active = pack.id === activePack.id;
-              const done = isCompleted(pack.id);
-              const pInfo = PHASE_MAP[pack.phase];
-              return (
-                <button
-                  key={pack.id}
-                  type="button"
-                  onClick={() => handleSelectPack(pack.id)}
-                  className={`text-left rounded-xl border p-3.5 transition-all ${
-                    active
-                      ? 'border-slate-900 bg-amber-50/70 ring-1 ring-slate-900'
-                      : 'border-slate-200 bg-white hover:border-amber-300'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span
-                      className={`inline-block rounded-full border px-2 py-0.5 text-[11px] font-bold ${pInfo.badgeClass}`}
-                    >
-                      {pInfo.shortName} • {pInfo.ageRange}
-                    </span>
-                    {done && (
-                      <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
-                    )}
-                  </div>
-                  <div className="mt-1.5 font-display font-bold text-slate-900">
-                    {pack.title}
-                  </div>
-                  <div className="text-xs text-slate-500 mt-0.5">
-                    {pack.description}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="space-y-3">
-            <div className="flex flex-col sm:flex-row gap-3 sm:items-end">
-              <div className="flex-1">
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
-                  Puzzle Title
-                </label>
-                <input
-                  type="text"
-                  value={customTitle}
-                  onChange={(e) => setCustomTitle(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-                />
-              </div>
+        <details open={pickerOpen} onToggle={event => setPickerOpen(event.currentTarget.open)}>
+          <summary ref={pickerSummary} className="cursor-pointer text-sm font-semibold text-teal-900">Browse crosswords or make your own</summary>
+          <div className="mt-3 space-y-4">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() =>
-                  setCustomEntries((prev) => [...prev, { word: '', clue: '' }])
-                }
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                onClick={() => {
+                  setMode('curated');
+                  resetBoard();
+                }}
+                className={`rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
+                  mode === 'curated'
+                    ? 'bg-slate-900 text-white'
+                    : 'bg-white border border-slate-200 text-slate-700 hover:bg-amber-50'
+                }`}
               >
-                <Plus className="h-4 w-4" />
-                Add Word
+                Curated Packs
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('custom');
+                  resetBoard();
+                }}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
+                  mode === 'custom'
+                    ? 'bg-slate-900 text-white'
+                    : 'bg-white border border-slate-200 text-slate-700 hover:bg-amber-50'
+                }`}
+              >
+                <Wand2 className="h-4 w-4" />
+                Custom Builder
               </button>
             </div>
-
-            <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
-              {customEntries.map((entry, idx) => (
-                <div key={idx} className="flex gap-2 items-center">
-                  <input
-                    type="text"
-                    value={entry.word}
-                    placeholder="WORD"
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setCustomEntries((prev) =>
-                        prev.map((item, i) =>
-                          i === idx ? { ...item, word: val } : item,
-                        ),
-                      );
-                    }}
-                    className="w-36 rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm font-mono uppercase"
-                  />
-                  <input
-                    type="text"
-                    value={entry.clue}
-                    placeholder="Clue description..."
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setCustomEntries((prev) =>
-                        prev.map((item, i) =>
-                          i === idx ? { ...item, clue: val } : item,
-                        ),
-                      );
-                    }}
-                    className="flex-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm"
-                  />
+            {mode === 'curated' ? (
+              <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                {CROSSWORD_PACKS.map((pack) => {
+                  const active = pack.id === activePack.id;
+                  const done = isCompleted(pack.id);
+                  const pInfo = PHASE_MAP[pack.phase];
+                  return (
+                    <button
+                      key={pack.id}
+                      type="button"
+                      onClick={() => handleSelectPack(pack.id)}
+                      className={`text-left rounded-xl border p-3.5 transition-all ${
+                        active
+                          ? 'border-slate-900 bg-amber-50/70 ring-1 ring-slate-900'
+                          : 'border-slate-200 bg-white hover:border-amber-300'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className={`inline-block rounded-full border px-2 py-0.5 text-[11px] font-bold ${pInfo.badgeClass}`}
+                        >
+                          {pInfo.shortName} • {pInfo.ageRange}
+                        </span>
+                        {done && (
+                          <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+                        )}
+                      </div>
+                      <div className="mt-1.5 font-display font-bold text-slate-900">
+                        {pack.title}
+                      </div>
+                      <div className="text-xs text-slate-500 mt-0.5">
+                        {pack.description}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <div className="flex flex-col sm:flex-row gap-3 sm:items-end">
+                  <div className="flex-1">
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+                      Puzzle Title
+                    </label>
+                    <input
+                      type="text"
+                      value={customTitle}
+                      onChange={(e) => setCustomTitle(e.target.value)}
+                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                    />
+                  </div>
                   <button
                     type="button"
                     onClick={() =>
-                      setCustomEntries((prev) =>
-                        prev.filter((_, i) => i !== idx),
-                      )
+                      setCustomEntries((prev) => [...prev, { word: '', clue: '' }])
                     }
-                    className="p-1.5 text-slate-400 hover:text-rose-600"
-                    aria-label="Remove word"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
                   >
-                    <Trash2 className="h-4 w-4" />
+                    <Plus className="h-4 w-4" />
+                    Add Word
                   </button>
                 </div>
-              ))}
-            </div>
+
+                <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+                  {customEntries.map((entry, idx) => (
+                    <div key={idx} className="flex gap-2 items-center">
+                      <input
+                        type="text"
+                        value={entry.word}
+                        placeholder="WORD"
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setCustomEntries((prev) =>
+                            prev.map((item, i) =>
+                              i === idx ? { ...item, word: val } : item,
+                            ),
+                          );
+                        }}
+                        className="w-36 rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm font-mono uppercase"
+                      />
+                      <input
+                        type="text"
+                        value={entry.clue}
+                        placeholder="Clue description..."
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setCustomEntries((prev) =>
+                            prev.map((item, i) =>
+                              i === idx ? { ...item, clue: val } : item,
+                            ),
+                          );
+                        }}
+                        className="flex-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm"
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setCustomEntries((prev) =>
+                            prev.filter((_, i) => i !== idx),
+                          )
+                        }
+                        className="p-1.5 text-slate-400 hover:text-rose-600"
+                        aria-label="Remove word"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
-        )}
+        </details>
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
           <div className="flex flex-wrap items-center gap-2">
@@ -476,7 +481,7 @@ function CrosswordsStudio({ initialPackId }: { initialPackId: string }) {
 
       {/* Printable Crossword Sheet */}
       <section className="print-clean-card rounded-2xl border border-slate-200 bg-white p-5 sm:p-8 shadow-sm">
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-4 mb-6">
+        <div className={`flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-4 mb-6 ${focused ? 'hidden print:flex' : 'flex'}`}>
           <div>
             <div className="flex items-center gap-2 mb-1">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
@@ -501,9 +506,9 @@ function CrosswordsStudio({ initialPackId }: { initialPackId: string }) {
 
         <div className="grid gap-8 lg:grid-cols-[auto_1fr] items-start">
           {/* Crossword Grid */}
-          <div className="overflow-x-auto flex justify-center">
+          <div className="flex overflow-x-auto">
             <div
-              className="inline-grid gap-0.5 bg-slate-900 p-1 rounded-lg"
+              className="mx-auto inline-grid shrink-0 gap-0.5 rounded-lg bg-slate-900 p-1"
               style={{
                 gridTemplateColumns: `repeat(${crossword.cols}, minmax(0, 1fr))`,
               }}
