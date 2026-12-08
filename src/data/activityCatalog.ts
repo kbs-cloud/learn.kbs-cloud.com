@@ -137,7 +137,7 @@ export const ACTIVITIES: ActivityResource[] = [
     printable: true,
     href: worksheetTopicHref(topic.tab, phase),
     skills: topic.skills,
-    searchText: topic.searchText,
+    searchText: [topic.searchText, topic.gradeSearchText?.[phase]].filter(Boolean).join(' '),
   }))),
   {
     id: 'worksheet-handwriting', title: 'Handwriting & Tracing',
