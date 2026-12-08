@@ -1,5 +1,5 @@
-import { useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { Link, NavLink, useLocation, useNavigationType } from 'react-router-dom';
 import { LearnerBar } from './LearnerBar';
 import {
   ArrowLeft,
@@ -60,9 +60,12 @@ export function Layout({ children }: { children: ReactNode }) {
   const [openMenu, setOpenMenu] = useState<'mobile' | 'resources' | null>(null);
   const mobileButton = useRef<HTMLButtonElement>(null);
   const resourcesButton = useRef<HTMLButtonElement>(null);
+  const main = useRef<HTMLElement>(null);
   const offlineReady = useSyncExternalStore(subscribeToOfflineReadiness, isOfflineReady);
   const { key, active, data } = useAccount();
-  const { pathname, state } = useLocation();
+  const { pathname, hash, state } = useLocation();
+  const previousPath = useRef(pathname);
+  const navigationType = useNavigationType();
   const learner = data?.profiles.find(p => p.id === active);
   const returnPathway = learner?.pathways?.find(pathway => pathway.id === state?.customPathwayId);
   const returnToFinder = activityFinderReturn(state);
@@ -70,6 +73,14 @@ export function Layout({ children }: { children: ReactNode }) {
   const resourcesOpen = openMenu === 'resources';
   const resourceActive = resourceLinks.some(({ to }) => pathname === to || pathname.startsWith(to + '/'));
   const closeMenu = () => setOpenMenu(null);
+
+  useLayoutEffect(() => {
+    if (previousPath.current === pathname) return;
+    previousPath.current = pathname;
+    if (hash || navigationType === 'POP') return;
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    main.current?.focus({ preventScroll: true });
+  }, [hash, navigationType, pathname]);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FDFBF7] text-[#1E293B] print:min-h-0">
@@ -143,7 +154,7 @@ export function Layout({ children }: { children: ReactNode }) {
         </nav>
       </header>
 
-      <main className="flex-1 mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+      <main ref={main} tabIndex={-1} className="flex-1 mx-auto w-full max-w-6xl px-4 py-6 focus:outline-none sm:px-6 sm:py-8">
         {pathname !== '/profiles' && <LearnerBar key={key + active} />}
         {returnPathway && (
           <Link to={`/pathways/custom/${returnPathway.id}`} className="no-print mb-4 inline-flex items-center gap-2 text-sm font-semibold text-teal-800 underline underline-offset-4">
