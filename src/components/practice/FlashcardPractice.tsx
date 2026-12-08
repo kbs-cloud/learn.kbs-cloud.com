@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Check,
@@ -40,11 +40,22 @@ export function FlashcardPractice({
   const [gotItCount, setGotItCount] = useState(0);
   const [missedCards, setMissedCards] = useState<Flashcard[]>([]);
   const [isSummary, setIsSummary] = useState(false);
+  const cardButton = useRef<HTMLButtonElement>(null);
+  const summaryHeading = useRef<HTMLHeadingElement>(null);
+  const moveFocus = useRef(false);
 
   const { isCompleted, markComplete } = useProgress();
 
   const speechAvailable =
-    typeof window !== 'undefined' && 'speechSynthesis' in window;
+    typeof window !== 'undefined' && 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+
+  useLayoutEffect(() => {
+    if (!moveFocus.current) return;
+    moveFocus.current = false;
+    const target = isSummary ? summaryHeading.current : cardButton.current;
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: 'start' });
+  }, [currentIndex, isSummary, studyCards]);
 
   const filteredDecks = useMemo(() => {
     if (selectedPhase === 'all') return FLASHCARD_DECKS;
@@ -71,6 +82,7 @@ export function FlashcardPractice({
   const startDeck = useCallback(
     (deck: FlashcardDeck, shuffleEnabled: boolean, customCards?: Flashcard[]) => {
       stopSpeech();
+      moveFocus.current = true;
       const base = customCards ?? deck.cards;
       const ordered = shuffleEnabled ? shuffleCards(base) : [...base];
       setSelectedDeck(deck);
@@ -107,13 +119,15 @@ export function FlashcardPractice({
   const currentCard = studyCards[currentIndex];
 
   const handleFlip = useCallback(() => {
+    stopSpeech();
     setIsFlipped((prev) => !prev);
-  }, []);
+  }, [stopSpeech]);
 
   const handleMarkCard = useCallback(
     (mastered: boolean) => {
       if (!selectedDeck || !currentCard || isSummary) return;
       stopSpeech();
+      moveFocus.current = true;
 
       if (mastered) {
         setGotItCount((prev) => prev + 1);
@@ -150,9 +164,8 @@ export function FlashcardPractice({
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.code !== 'Space') return;
-      const target = e.target as HTMLElement | null;
-      const tag = target?.tagName;
-      if (tag === 'BUTTON' || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
+      if (e.target instanceof HTMLElement &&
+          e.target.closest('a, button, input, textarea, select, [role="button"], [contenteditable="true"]')) {
         return;
       }
       e.preventDefault();
@@ -340,6 +353,10 @@ export function FlashcardPractice({
         <div
           className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden"
           role="progressbar"
+          aria-label="Flashcard progress"
+          aria-valuetext={isSummary
+            ? `${studyCards.length} cards reviewed`
+            : `Card ${currentIndex + 1} of ${studyCards.length}`}
           aria-valuenow={progressPercent}
           aria-valuemin={0}
           aria-valuemax={100}
@@ -358,7 +375,7 @@ export function FlashcardPractice({
             <Sparkles className="w-7 h-7" />
           </div>
           <div>
-            <h3 className="text-2xl font-bold text-slate-900">Deck Complete!</h3>
+            <h3 ref={summaryHeading} tabIndex={-1} className="scroll-mt-24 text-2xl font-bold text-slate-900">Deck Complete!</h3>
             <p className="text-slate-600 mt-1">
               You mastered{' '}
               <span className="font-bold text-[#2A9D8F]">{gotItCount}</span> of{' '}
@@ -398,44 +415,38 @@ export function FlashcardPractice({
         currentCard && (
           <div className="space-y-5">
             {/* Large Clickable Flip Card */}
-            <div
-              role="button"
-              tabIndex={0}
-              onClick={handleFlip}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.code === 'Space') {
-                  e.preventDefault();
-                  handleFlip();
-                }
-              }}
-              aria-label={
-                isFlipped
-                  ? `Back of card: ${currentCard.back}. Click or press Space to flip.`
-                  : `Front of card: ${currentCard.front}. Click or press Space to flip.`
-              }
-              className={`relative min-h-[260px] sm:min-h-[300px] rounded-3xl border-2 p-6 sm:p-10 flex flex-col items-center justify-center text-center shadow-sm hover:shadow-md transition-all cursor-pointer select-none focus:outline-none focus:ring-4 focus:ring-[#2A9D8F]/25 ${
-                isFlipped
-                  ? 'bg-teal-50/70 border-[#2A9D8F]/50'
-                  : 'bg-white border-slate-200 hover:border-[#E85D4A]/40'
-              }`}
-            >
-              <span
-                className={`absolute top-4 left-5 text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full ${
-                  isFlipped
-                    ? 'bg-[#2A9D8F]/15 text-[#2A9D8F]'
-                    : 'bg-slate-100 text-slate-500'
+            <div className="relative">
+              <button
+                ref={cardButton}
+                type="button"
+                onClick={handleFlip}
+                aria-label={isFlipped ? `Back of card: ${currentCard.back}. Flip card.` : `Front of card: ${currentCard.front}. Flip card.`}
+                className={`relative flex min-h-[260px] w-full scroll-mt-24 cursor-pointer select-none flex-col items-center justify-center rounded-3xl border-2 p-6 text-center shadow-sm transition-all hover:shadow-md focus:outline-none focus:ring-4 focus:ring-[#2A9D8F]/25 sm:min-h-[300px] sm:p-10 ${
+                  isFlipped ? 'border-[#2A9D8F]/50 bg-teal-50/70' : 'border-slate-200 bg-white hover:border-[#E85D4A]/40'
                 }`}
               >
-                {isFlipped ? 'Answer' : 'Front'}
-              </span>
+                <span className={`absolute left-5 top-4 rounded-full px-2.5 py-1 text-xs font-bold uppercase tracking-wider ${
+                  isFlipped ? 'bg-[#2A9D8F]/15 text-[#2A9D8F]' : 'bg-slate-100 text-slate-500'
+                }`}>{isFlipped ? 'Answer' : 'Front'}</span>
+                <span className="mt-4 block max-w-xl space-y-3">
+                  <span className="block break-words text-3xl font-extrabold tracking-tight text-slate-900 sm:text-5xl">
+                    {isFlipped ? currentCard.back : currentCard.front}
+                  </span>
+                  {isFlipped && currentCard.hint && (
+                    <span className="block pt-2 text-base font-medium text-slate-600 sm:text-lg">
+                      Hint: {currentCard.hint}
+                    </span>
+                  )}
+                </span>
+                <span className="absolute bottom-4 text-xs font-medium text-slate-500">
+                  Select the card or press Space to flip
+                </span>
+              </button>
 
               {speechAvailable && (
                 <button
                   type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    speakText(isFlipped ? currentCard.back : currentCard.front);
-                  }}
+                  onClick={() => speakText(isFlipped ? currentCard.back : currentCard.front)}
                   aria-label="Read aloud"
                   className="absolute top-4 right-5 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 hover:bg-[#E85D4A] hover:text-white text-slate-700 transition cursor-pointer"
                 >
@@ -444,21 +455,6 @@ export function FlashcardPractice({
                 </button>
               )}
 
-              <div className="max-w-xl space-y-3 mt-4">
-                <p className="text-3xl sm:text-5xl font-extrabold text-slate-900 tracking-tight break-words">
-                  {isFlipped ? currentCard.back : currentCard.front}
-                </p>
-
-                {isFlipped && currentCard.hint && (
-                  <p className="text-base sm:text-lg text-slate-600 font-medium pt-2">
-                    Hint: {currentCard.hint}
-                  </p>
-                )}
-              </div>
-
-              <p className="absolute bottom-4 text-xs text-slate-400 font-medium">
-                Click card or press Spacebar to flip
-              </p>
             </div>
 
             {/* Action Buttons */}
