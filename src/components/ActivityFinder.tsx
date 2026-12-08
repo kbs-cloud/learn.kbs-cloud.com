@@ -17,7 +17,16 @@ const kindQueries: Record<ActivityResource['kind'], string> = {
 };
 const pageSize = 12;
 const field = 'mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm';
-const mathSkills = ['Counting', 'Shapes', 'Addition', 'Subtraction', 'Multiplication', 'Division', 'Fractions', 'Order of Operations'];
+const subjectSkills = [
+  {
+    subject: 'Math & Logic', label: 'math',
+    skills: ['Counting', 'Shapes', 'Addition', 'Subtraction', 'Multiplication', 'Division', 'Fractions', 'Order of Operations'],
+  },
+  {
+    subject: 'Reading', label: 'reading',
+    skills: ['Letter Recognition', 'Phonics', 'Sight Words', 'Reading Comprehension'],
+  },
+];
 
 export function ActivityFinder({
   activities,
@@ -120,9 +129,12 @@ export function ActivityFinder({
     (!phase || String(activity.phase) === phase) && (!skill || activity.skills.includes(skill)));
   const canClearType = kind && recoveryMatches.some(activity => !printable || activity.printable);
   const canIncludeOnScreen = printable && recoveryMatches.some(activity => !kind || activity.kind === kind);
-  const mathShortcuts = !onSelect && phase && (skill === 'Math & Logic' || mathSkills.includes(skill))
-    ? mathSkills.filter(topic => matchingActivities.some(activity =>
-        String(activity.phase) === phase && activity.skills.includes('Math & Logic') && activity.skills.includes(topic)))
+  const subject = !onSelect && phase
+    ? subjectSkills.find(entry => entry.subject === skill || entry.skills.includes(skill))
+    : undefined;
+  const skillShortcuts = subject
+    ? subject.skills.filter(topic => matchingActivities.some(activity =>
+        String(activity.phase) === phase && activity.skills.includes(subject.subject) && activity.skills.includes(topic)))
     : [];
   const gradeSuggestions = phase && !results.length
     ? PHASES.filter(({ id }) => matches.some(activity => activity.phase === id))
@@ -153,16 +165,16 @@ export function ActivityFinder({
           </select>
         </div>
       </div>
-      {mathShortcuts.length > 0 && (
-        <div role="group" aria-labelledby={`${finderId}-math-skills`} className="flex flex-wrap items-center gap-2">
-          <p id={`${finderId}-math-skills`} className="text-sm font-semibold text-slate-800">Practice a math skill</p>
-          {['Math & Logic', ...mathShortcuts].map(topic => (
+      {subject && skillShortcuts.length > 0 && (
+        <div role="group" aria-labelledby={`${finderId}-skill-shortcuts`} className="flex flex-wrap items-center gap-2">
+          <p id={`${finderId}-skill-shortcuts`} className="text-sm font-semibold text-slate-800">Practice a {subject.label} skill</p>
+          {[subject.subject, ...skillShortcuts].map(topic => (
             <button type="button" key={topic} aria-pressed={skill === topic}
               onClick={() => setFilter('skill', topic)}
               className={`rounded-full border px-3 py-1.5 text-sm font-semibold ${skill === topic
                 ? 'border-teal-800 bg-teal-800 text-white'
                 : 'border-slate-300 text-teal-800 hover:bg-teal-50'}`}>
-              {topic === 'Math & Logic' ? 'All math' : topic}
+              {topic === subject.subject ? `All ${subject.label}` : topic}
             </button>
           ))}
         </div>
