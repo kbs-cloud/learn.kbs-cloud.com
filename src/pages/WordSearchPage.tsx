@@ -1,5 +1,6 @@
 import { useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { RelatedActivities } from '../components/RelatedActivities';
 import {
   CheckCircle2,
   Printer,
@@ -656,6 +657,7 @@ function WordSearchStudio({ initialPackId, linked }: { initialPackId: string; li
           </div>
         </section>
       )}
+      {mode === 'curated' && <RelatedActivities phase={activePack.phase} activityId={activePack.id} />}
     </div>
   );
 }

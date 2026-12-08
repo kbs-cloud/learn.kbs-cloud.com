@@ -62,11 +62,11 @@ for (const pathway of MINI_PATHWAYS) {
 
 export const ACTIVITIES: ActivityResource[] = [
   ...MINI_PATHWAYS.flatMap((pathway) => pathway.steps.flatMap((step): ActivityResource[] => {
-    if (step.kind !== 'worksheet') return [];
+    if (step.kind !== 'worksheet' && step.kind !== 'check-in') return [];
     const { id, title } = getPathwayStep(step);
     return [{
       id, title, completionId: id,
-      kind: 'worksheet', phase: pathway.phase, printable: true,
+      kind: step.kind === 'worksheet' ? 'worksheet' : 'practice', phase: pathway.phase, printable: true,
       href: `/pathways/${pathway.id}/${id}`,
       skills: [...(pathwaySkills[pathway.id] ?? []), ...(id === 'rain-text-evidence' ? ['Reading'] : [])],
       searchText: step.description,

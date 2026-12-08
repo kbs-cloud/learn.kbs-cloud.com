@@ -24,6 +24,8 @@ import { usePageTitle } from '../hooks/usePageTitle';
 import { useProgress } from '../hooks/useProgress';
 import { TellingTimeWorksheet } from '../components/worksheets/TellingTimeWorksheet';
 import type { PhaseId } from '../types/curriculum';
+import { MathWorkedExamples } from '../components/worksheets/MathWorkedExamples';
+import { RelatedActivities } from '../components/RelatedActivities';
 import { PHASES, PHASE_MAP } from '../data/phases';
 import { FLASHCARD_DECKS } from '../data/flashcards';
 import { worksheetTopicHref, worksheetTopics } from '../data/worksheetTopics';
@@ -655,6 +657,15 @@ function WorksheetsStudio({ initialTab, initialPhase, initialDeckId, initialMath
         </div>
       </div>
 
+      {activeTab === 'math' && (
+        <>
+          <Link to="/math-lessons" className="learn-primary no-print mb-4">
+            <Calculator className="h-4 w-4" aria-hidden="true" /> Open Math Lessons
+          </Link>
+          <MathWorkedExamples phase={mathPhase} />
+        </>
+      )}
+
       {/* Printable Sheet Area */}
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-10 print:border-0 print:p-0 print:shadow-none">
         {/* TAB 1: HANDWRITING */}
@@ -882,6 +893,11 @@ function WorksheetsStudio({ initialTab, initialPhase, initialDeckId, initialMath
           </div>
         )}
       </div>
+      {activeTab === 'math' && (
+        <div className="no-print mt-6">
+          <RelatedActivities phase={mathPhase} activityId={`worksheet-math-${mathPhase}`} />
+        </div>
+      )}
     </div>
   );
 }

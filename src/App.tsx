@@ -47,6 +47,8 @@ class RouteContent extends Component<RouteContentProps, { failed: boolean }> {
   }
 }
 
+const MathLessonsPage = lazy(() => import('./pages/MathLessonsPage'));
+
 export default function App() {
   const { pathname } = useLocation();
   const { key, active, message } = useAccount();
@@ -65,6 +67,7 @@ export default function App() {
           <Route path="/pathways/custom/:customPathwayId" element={<CustomPathwayPage key={learnerKey} />} />
           <Route path="/pathways/:pathwayId/:stepId?" element={<MiniPathwayPage key={learnerKey} />} />
           <Route path="/activities" element={<ActivityFinderPage />} />
+          <Route path="/math-lessons/:lessonId?" element={<MathLessonsPage key={learnerKey} />} />
           <Route path="/practice-sets" element={<PracticeSetsPage key={learnerKey} />} />
           <Route path="/books" element={<BooksPage />} />
           <Route path="/books/:slug" element={<BookReaderPage key={learnerKey} />} />
