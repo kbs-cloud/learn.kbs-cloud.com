@@ -43,11 +43,16 @@ export function FlashcardPractice({
   const cardButton = useRef<HTMLButtonElement>(null);
   const summaryHeading = useRef<HTMLHeadingElement>(null);
   const moveFocus = useRef(false);
+  const focusedDeckId = focusedDeck?.id;
 
   const { isCompleted, markComplete } = useProgress();
 
   const speechAvailable =
     typeof window !== 'undefined' && 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+
+  useEffect(() => {
+    if (focusedDeckId) cardButton.current?.focus({ preventScroll: true });
+  }, [focusedDeckId]);
 
   useLayoutEffect(() => {
     if (!moveFocus.current) return;
@@ -157,24 +162,6 @@ export function FlashcardPractice({
       markComplete,
     ],
   );
-
-  // Spacebar flips the active flashcard
-  useEffect(() => {
-    if (!selectedDeck || isSummary) return;
-
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.code !== 'Space') return;
-      if (e.target instanceof HTMLElement &&
-          e.target.closest('a, button, input, textarea, select, [role="button"], [contenteditable="true"]')) {
-        return;
-      }
-      e.preventDefault();
-      handleFlip();
-    };
-
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [selectedDeck, isSummary, handleFlip]);
 
   useEffect(() => {
     return () => stopSpeech();
@@ -421,7 +408,7 @@ export function FlashcardPractice({
                 type="button"
                 onClick={handleFlip}
                 aria-label={isFlipped ? `Back of card: ${currentCard.back}. Flip card.` : `Front of card: ${currentCard.front}. Flip card.`}
-                className={`relative flex min-h-[260px] w-full scroll-mt-24 cursor-pointer select-none flex-col items-center justify-center rounded-3xl border-2 p-6 text-center shadow-sm transition-all hover:shadow-md focus:outline-none focus:ring-4 focus:ring-[#2A9D8F]/25 sm:min-h-[300px] sm:p-10 ${
+                className={`relative flex min-h-[260px] w-full scroll-mt-24 cursor-pointer select-none flex-col items-center justify-center rounded-3xl border-2 p-6 text-center shadow-sm transition-all hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-800 focus-visible:ring-offset-2 sm:min-h-[300px] sm:p-10 ${
                   isFlipped ? 'border-[#2A9D8F]/50 bg-teal-50/70' : 'border-slate-200 bg-white hover:border-[#E85D4A]/40'
                 }`}
               >
@@ -439,7 +426,7 @@ export function FlashcardPractice({
                   )}
                 </span>
                 <span className="absolute bottom-4 text-xs font-medium text-slate-500">
-                  Select the card or press Space to flip
+                  Select the card to flip it
                 </span>
               </button>
 
