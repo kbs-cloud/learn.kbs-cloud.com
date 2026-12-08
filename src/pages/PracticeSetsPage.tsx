@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { FlashcardPractice } from '../components/practice/FlashcardPractice';
 import { QuickQuizStudio } from '../components/practice/QuickQuizStudio';
@@ -39,6 +39,11 @@ function PracticeSetEditor({
   const [phase, setPhase] = useState<PhaseId>(current?.phase ?? 2);
   const [wordList, setWordList] = useState(current?.words.join('\n') ?? '');
   const [error, setError] = useState('');
+  const titleInput = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    titleInput.current?.focus();
+  }, []);
 
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -64,7 +69,7 @@ function PracticeSetEditor({
       <h2 className="font-display text-xl font-bold">{current ? 'Edit practice set' : 'New practice set'}</h2>
       <label className="block text-sm font-semibold">
         Set name
-        <input className={inputClass} value={title} onChange={(event) => setTitle(event.target.value)}
+        <input ref={titleInput} className={inputClass} value={title} onChange={(event) => setTitle(event.target.value)}
           maxLength={PRACTICE_SET_TITLE_LENGTH} required />
       </label>
       <label className="block text-sm font-semibold">
@@ -94,7 +99,18 @@ function PracticeSetLibrary() {
   const { sets, saveSet, writable, learner } = usePracticeSets();
   const [editing, setEditing] = useState<PracticeSet | null | undefined>();
   const [message, setMessage] = useState('');
+  const newSetButton = useRef<HTMLButtonElement>(null);
+  const editButton = useRef<HTMLButtonElement | null>(null);
+  const saveStatus = useRef<HTMLParagraphElement>(null);
+  const afterEditing = useRef<'saved' | 'cancelled' | null>(null);
   const assigned = getAssignedPracticeSets(learner).filter(({ id }) => !sets.some((set) => set.id === id));
+
+  useEffect(() => {
+    if (editing !== undefined) return;
+    if (afterEditing.current === 'saved') saveStatus.current?.focus();
+    if (afterEditing.current === 'cancelled') (editButton.current ?? newSetButton.current)?.focus();
+    afterEditing.current = null;
+  }, [editing]);
   return (
     <section className="space-y-5">
       <Link to="/activities" className="text-sm font-semibold text-teal-800 underline">Activity Finder</Link>
@@ -105,7 +121,11 @@ function PracticeSetLibrary() {
       </p>}
       {!learner && <p>Select a <Link to="/profiles" className="font-semibold text-teal-800 underline">learner profile</Link> to save your word lists.</p>}
       {writable && editing === undefined && (
-        <button className={mainButton} type="button" onClick={() => { setMessage(''); setEditing(null); }}>New practice set</button>
+        <button ref={newSetButton} className={mainButton} type="button" onClick={() => {
+          editButton.current = null;
+          setMessage('');
+          setEditing(null);
+        }}>New practice set</button>
       )}
       {writable && editing !== undefined && (
         <PracticeSetEditor key={editing?.id ?? 'new'} current={editing}
@@ -115,12 +135,16 @@ function PracticeSetLibrary() {
               navigate(practiceSetPath(set.id));
               return;
             }
+            afterEditing.current = 'saved';
             setEditing(undefined);
             setMessage(`Saved ${set.title}.`);
           }}
-          onCancel={() => setEditing(undefined)} />
+          onCancel={() => {
+            afterEditing.current = 'cancelled';
+            setEditing(undefined);
+          }} />
       )}
-      {message && <p role="status" className="text-sm font-semibold text-teal-800">{message}</p>}
+      {message && <p ref={saveStatus} role="status" tabIndex={-1} className="text-sm font-semibold text-teal-800">{message}</p>}
       {learner && editing === undefined && !sets.length && !assigned.length && (
         <p className="text-sm text-slate-700">No spelling lists for {learner.name} yet. <Link to="/activities?skill=Spelling"
           className="font-semibold text-teal-800 underline">Browse spelling activities</Link>.</p>
@@ -139,7 +163,11 @@ function PracticeSetLibrary() {
                 <Link to={practiceSetPath(set.id)} className={mainButton}
                   aria-label={`Practice spelling with ${set.title}`}>Practice spelling</Link>
                 {writable && local && <button type="button" className="learn-primary" aria-label={`Edit ${set.title}`}
-                  onClick={() => { setMessage(''); setEditing(set); }}>Edit</button>}
+                  onClick={(event) => {
+                    editButton.current = event.currentTarget;
+                    setMessage('');
+                    setEditing(set);
+                  }}>Edit</button>}
               </div>
             </li>
           );
