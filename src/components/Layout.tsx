@@ -31,10 +31,10 @@ const resourceLinks = [
   { to: '/crosswords', label: 'Crosswords', icon: Puzzle },
 ];
 
-function NavigationLink({ item, close }: { item: typeof primaryLinks[number]; close: () => void }) {
+function NavigationLink({ item, close }: { item: typeof primaryLinks[number]; close: (to: string) => void }) {
   const { to, label, icon: Icon } = item;
   return (
-    <NavLink to={to} onClick={close}
+    <NavLink to={to} onClick={() => close(to)}
       className={({ isActive }) => [
         'flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-colors',
         isActive ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-amber-100 hover:text-slate-900',
@@ -73,9 +73,15 @@ export function Layout({ children }: { children: ReactNode }) {
   const resourceActive = resourceLinks.some(({ to }) => pathname === to || pathname.startsWith(to + '/'));
   const closeMenu = () => setOpenMenu(null);
 
+  function selectNavigation(to: string) {
+    if (openMenu && to === pathname) main.current?.focus();
+    closeMenu();
+  }
+
   useLayoutEffect(() => {
     if (previousPath.current === pathname) return;
     previousPath.current = pathname;
+    setOpenMenu(null);
     if (hash || navigationType === 'POP') return;
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     main.current?.focus({ preventScroll: true });
@@ -83,7 +89,14 @@ export function Layout({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FDFBF7] text-[#1E293B] print:min-h-0">
+      <a href="#main-content"
+        className="no-print sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:font-semibold focus:text-teal-800">
+        Skip to content
+      </a>
       <header className="no-print sticky top-0 z-40 border-b border-amber-200/70 bg-[#FDFBF7]/95 backdrop-blur"
+        onBlur={event => {
+          if (mobileOpen && !event.currentTarget.contains(event.relatedTarget)) closeMenu();
+        }}
         onKeyDown={event => {
           if (event.key !== 'Escape' || !openMenu) return;
           event.preventDefault();
@@ -111,7 +124,7 @@ export function Layout({ children }: { children: ReactNode }) {
           </Link>
 
           <nav className="hidden items-center gap-1 md:flex" aria-label="Main navigation">
-            {primaryLinks.map(item => <NavigationLink key={item.to} item={item} close={closeMenu} />)}
+            {primaryLinks.map(item => <NavigationLink key={item.to} item={item} close={selectNavigation} />)}
             <div className="relative" onBlur={event => {
               if (!event.currentTarget.contains(event.relatedTarget)) closeMenu();
             }}>
@@ -123,7 +136,7 @@ export function Layout({ children }: { children: ReactNode }) {
               </button>
               <div id="resource-links" hidden={!resourcesOpen}
                 className="absolute right-0 top-full mt-2 w-48 rounded-xl border border-amber-100 bg-white p-1.5 shadow-lg">
-                {resourceLinks.map(item => <NavigationLink key={item.to} item={item} close={closeMenu} />)}
+                {resourceLinks.map(item => <NavigationLink key={item.to} item={item} close={selectNavigation} />)}
               </div>
             </div>
           </nav>
@@ -143,17 +156,17 @@ export function Layout({ children }: { children: ReactNode }) {
 
         <nav id="mobile-navigation" hidden={!mobileOpen} aria-label="Mobile navigation"
           className="max-h-[calc(100dvh-4rem)] space-y-1 overflow-y-auto border-t border-amber-200/70 bg-white px-4 py-3 md:hidden">
-          {primaryLinks.map(item => <NavigationLink key={item.to} item={item} close={closeMenu} />)}
+          {primaryLinks.map(item => <NavigationLink key={item.to} item={item} close={selectNavigation} />)}
           <div className="border-t border-amber-100 pt-2">
             <p className="px-3 text-sm font-semibold text-slate-500">Resources</p>
             <div className="grid grid-cols-2">
-              {resourceLinks.map(item => <NavigationLink key={item.to} item={item} close={closeMenu} />)}
+              {resourceLinks.map(item => <NavigationLink key={item.to} item={item} close={selectNavigation} />)}
             </div>
           </div>
         </nav>
       </header>
 
-      <main ref={main} tabIndex={-1} className="flex-1 mx-auto w-full max-w-6xl px-4 py-6 focus:outline-none sm:px-6 sm:py-8">
+      <main id="main-content" ref={main} tabIndex={-1} className="flex-1 mx-auto w-full max-w-6xl scroll-mt-24 px-4 py-6 focus:outline-none sm:px-6 sm:py-8">
         {pathname !== '/profiles' && <LearnerBar key={key} />}
         {returnLink && (
           <Link to={returnLink.to} className="no-print mb-4 inline-flex items-center gap-2 text-sm font-semibold text-teal-800 underline underline-offset-4">
