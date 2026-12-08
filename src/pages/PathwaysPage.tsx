@@ -90,15 +90,13 @@ export function PathwaysPage() {
         </div>
       </section>
 
-      <section aria-labelledby="phase-pathways-heading" className="space-y-6">
-        <div>
-          <h2 id="phase-pathways-heading" className="font-display text-2xl font-bold">Explore all five phases</h2>
-          <p className="mt-2 max-w-2xl text-slate-600">
-            A clear progression from Pre-K to Grade 6. Pick a phase to see what
-            skills are covered and jump straight into matching books, worksheets,
-            and puzzles.
-          </p>
-        </div>
+      <section aria-labelledby="grade-pathways-heading" className="space-y-6">
+        <h2 id="grade-pathways-heading" className="font-display text-2xl font-bold">Explore by grade range</h2>
+        <nav aria-label="Grade ranges" className="flex flex-wrap gap-2">
+          {PHASES.map(({ id, gradeRange }) => (
+            <a key={id} href={`#pathways-grade-${id}`} className="learn-primary">{gradeRange}</a>
+          ))}
+        </nav>
 
         {PHASES.map((phase) => {
           const phaseBooks = BOOKS.filter((b) => b.phase === phase.id);
@@ -122,31 +120,23 @@ export function PathwaysPage() {
           return (
             <section
               key={phase.id}
+              aria-labelledby={`pathways-grade-${phase.id}`}
               className={`rounded-3xl border p-6 sm:p-7 shadow-sm ${phase.bgClass} ${phase.borderClass}`}
             >
               <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                 <div className="space-y-2 max-w-2xl">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span
-                      className={`rounded-full border px-3 py-0.5 text-xs font-bold ${phase.badgeClass}`}
-                    >
-                      {phase.shortName}
-                    </span>
-                    <span className="text-xs font-bold text-slate-700">
-                      {phase.ageRange} • {phase.gradeRange} •{' '}
-                      {phase.readingLevel}
-                    </span>
-                  </div>
-                  <h3 className="font-display text-2xl font-bold text-slate-900">
-                    {phase.name}
+                  <h3 id={`pathways-grade-${phase.id}`} tabIndex={-1}
+                    className="scroll-mt-24 font-display text-2xl font-bold text-slate-900">
+                    {phase.gradeRange}
                   </h3>
+                  <p className="text-xs font-semibold text-slate-700">Reading {phase.readingLevel}</p>
                   <p className="text-sm text-slate-700">{phase.description}</p>
                 </div>
 
                 {totalItems > 0 && (
                   <div className="inline-flex items-center gap-2 self-start rounded-xl border border-white/80 bg-white/85 px-3.5 py-2 text-xs font-bold text-slate-800">
                     <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                    {completedCount} / {totalItems} completed
+                    {completedCount} of {totalItems} books and puzzles complete
                   </div>
                 )}
               </div>
@@ -154,7 +144,7 @@ export function PathwaysPage() {
               <div className="mt-5 grid gap-5 md:grid-cols-2">
                 <div className="rounded-2xl bg-white/85 border border-white p-4">
                   <h4 className="font-display text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">
-                    Key Skills in {phase.shortName}
+                    Skills
                   </h4>
                   <ul className="space-y-1.5 text-sm text-slate-700">
                     {phase.skills.map((skill) => (
@@ -204,20 +194,20 @@ export function PathwaysPage() {
                       Open Books <ArrowRight className="h-3.5 w-3.5" />
                     </Link>
                     <Link
-                      to={`/worksheets?phase=${phase.id}`}
+                      to={`/activities?phase=${phase.id}&kind=worksheet`}
                       className="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50"
                     >
-                      Open Worksheets
+                      Find worksheets
                     </Link>
                     <Link
-                      to="/word-search"
+                      to={`/activities?phase=${phase.id}&kind=word-search`}
                       className="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50"
                     >
-                      Word Search
+                      Word searches
                     </Link>
                     {phaseCrosswords.length > 0 && (
                       <Link
-                        to="/crosswords"
+                        to={`/activities?phase=${phase.id}&kind=crossword`}
                         className="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50"
                       >
                         Crosswords
