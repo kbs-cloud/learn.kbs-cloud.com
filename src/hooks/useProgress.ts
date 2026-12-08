@@ -6,7 +6,7 @@ export function useProgress() {
   const completedIds = p?.completedIds || [];
   const favoriteIds = p?.favoriteIds || [];
   return {
-    completedIds, favoriteIds, activeLearner: !!p, writable: p?.access === 'write',
+    completedIds, favoriteIds, learner: p, writable: p?.access === 'write',
     isCompleted: (id: string) => completedIds.includes(id),
     isFavorite: (id: string) => favoriteIds.includes(id),
     toggleFavorite: (id: string) => void mark(key,active,'favorite',id).catch(report),

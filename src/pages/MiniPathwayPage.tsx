@@ -1,5 +1,5 @@
 import { ArrowLeft, CheckCircle2, Printer } from 'lucide-react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { ActivatePathwayButton } from '../components/pathways/ActivatePathwayButton';
 import { FlashcardPractice } from '../components/practice/FlashcardPractice';
 import { FractionsLearningPacket } from '../components/worksheets/FractionsLearningPacket';
@@ -7,22 +7,29 @@ import { PathwayWorksheet } from '../components/worksheets/PathwayWorksheet';
 import { getPathwayStep, MINI_PATHWAYS } from '../data/miniPathways';
 import { PHASE_MAP } from '../data/phases';
 import { useProgress } from '../hooks/useProgress';
+import { activityReturn } from '../utils/activityReturn';
 
 const backLink = 'inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-slate-900';
 const actionClass = 'inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700';
 
 export function MiniPathwayPage() {
   const { pathwayId, stepId } = useParams();
-  const { activeLearner, isCompleted, toggleComplete, writable } = useProgress();
+  const { state } = useLocation();
+  const { learner, isCompleted, toggleComplete, writable } = useProgress();
   const pathway = MINI_PATHWAYS.find(({ id }) => id === pathwayId);
   const path = pathway ? `/pathways/${pathway.id}` : '/pathways';
   const step = pathway?.steps.find((entry) => getPathwayStep(entry).id === stepId);
+  const backToPathway = !activityReturn(state, learner) && (
+    <Link to={path} className={`no-print ${backLink}`}>
+      <ArrowLeft size={16} aria-hidden="true" /> Back to {pathway?.title ?? 'pathways'}
+    </Link>
+  );
 
   if (!pathway || (stepId && (!step || step.kind === 'book'))) {
     return (
       <div className="space-y-4">
         <h1 className="font-display text-3xl font-bold">Activity unavailable</h1>
-        <Link to={path} className={backLink}><ArrowLeft size={16} /> Back to pathways</Link>
+        {backToPathway}
       </div>
     );
   }
@@ -33,7 +40,7 @@ export function MiniPathwayPage() {
     return (
       <div className="space-y-6 print:space-y-0">
         <div className="no-print space-y-4">
-          <Link to={path} className={backLink}><ArrowLeft size={16} /> Back to {pathway.title}</Link>
+          {backToPathway}
           <h1 className="sr-only">{title}</h1>
           <div className="flex flex-wrap items-center gap-3">
             <button type="button" className={actionClass} onClick={() => window.print()}>
@@ -54,7 +61,7 @@ export function MiniPathwayPage() {
   if (step?.kind === 'flashcards') {
     return (
       <div className="space-y-5">
-        <Link to={path} className={backLink}><ArrowLeft size={16} /> Back to {pathway.title}</Link>
+        {backToPathway}
         <h1 className="sr-only">{step.deck.title}</h1>
         <p className="text-slate-700">{step.description}</p>
         <FlashcardPractice key={step.deck.id} focusedDeck={step.deck} />
@@ -83,7 +90,7 @@ export function MiniPathwayPage() {
         <p className="text-sm font-semibold text-teal-800">{PHASE_MAP[pathway.phase].gradeRange}</p>
         <h1 className="font-display text-3xl font-bold">{pathway.title}</h1>
         <p className="text-slate-700">{pathway.goal}</p>
-        {activeLearner && <p className="text-sm font-semibold text-teal-800">{completed} of {pathway.steps.length} steps complete</p>}
+        {learner && <p className="text-sm font-semibold text-teal-800">{completed} of {pathway.steps.length} steps complete</p>}
       </div>
       {next && (
         <div className="no-print flex flex-wrap items-center gap-x-3 gap-y-2">

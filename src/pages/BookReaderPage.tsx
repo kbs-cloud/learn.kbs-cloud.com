@@ -18,7 +18,6 @@ import { BOOKS } from '../data/books';
 import { MINI_PATHWAYS } from '../data/miniPathways';
 import { PHASE_MAP } from '../data/phases';
 import { useProgress } from '../hooks/useProgress';
-import { useAccount } from '../profiles/account';
 import { activityReturn } from '../utils/activityReturn';
 import {
   buildBookLogicalPages,
@@ -232,9 +231,6 @@ export function BookReaderPage() {
     [slug],
   );
   const { state } = useLocation();
-  const { active, data } = useAccount();
-  const learner = data?.profiles.find(({ id }) => id === active);
-  const hasActivityReturn = !!activityReturn(state, learner);
   const librarySearch = typeof state?.bookLibrarySearch === 'string' ? state.bookLibrarySearch : '';
   const pathway = MINI_PATHWAYS.find((entry) =>
     entry.id === state?.miniPathwayId && entry.steps.some((step) => step.kind === 'book' && step.book.id === book.id),
@@ -256,8 +252,9 @@ export function BookReaderPage() {
   );
   const [showPrintPanel, setShowPrintPanel] = useState(false);
 
-  const { writable, isCompleted, toggleComplete, isFavorite, toggleFavorite } =
+  const { learner, writable, isCompleted, toggleComplete, isFavorite, toggleFavorite } =
     useProgress();
+  const hasActivityReturn = !!activityReturn(state, learner);
 
   const speechSupported =
     typeof window !== 'undefined' && 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
