@@ -14,7 +14,7 @@ const startingPoints = [
 ] as const;
 
 const subjects = [
-  { name: 'Reading', skill: 'Reading Comprehension' },
+  { name: 'Reading', skill: 'Reading' },
   { name: 'Math', skill: 'Math & Logic' },
   { name: 'Science', skill: 'Nature & Science' },
   { name: 'Social studies', skill: 'Social Studies' },
@@ -29,7 +29,8 @@ function StartingPointForm({ tutoring }: { tutoring: boolean }) {
   const [params, setParams] = useSearchParams();
   const heading = useRef<HTMLHeadingElement>(null);
   const phase = PHASES.find(({ id }) => String(id) === params.get('phase'))?.id ?? '';
-  const skill = subjects.find(subject => subject.skill === params.get('skill'))?.skill ?? '';
+  const savedSkill = params.get('skill');
+  const skill = savedSkill === 'Reading Comprehension' ? 'Reading' : subjects.find(subject => subject.skill === savedSkill)?.skill ?? '';
 
   useEffect(() => { heading.current?.focus(); }, [tutoring]);
 
