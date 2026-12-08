@@ -101,9 +101,8 @@ export function BooksPage() {
               <strong className="block font-display text-slate-900 mb-1">
                 1. Open Any Book
               </strong>
-              Click any book below and press <strong>Print Booklet</strong>.
-              Choose <em>Foldable Booklet (Double-Sided)</em> or{' '}
-              <em>Full-Page (Single-Sided)</em>.
+              Open a book and choose <strong>Print book</strong>. Select{' '}
+              <em>Print foldable booklet</em> or <em>Print full-size pages</em>.
             </li>
             <li className="rounded-xl bg-white p-3 border border-amber-200">
               <strong className="block font-display text-slate-900 mb-1">

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -322,10 +323,8 @@ export function BookReaderPage() {
   }
 
   function triggerPrint(targetMode: 'booklet' | 'portrait' | 'guide') {
-    setPrintMode(targetMode);
-    setTimeout(() => {
-      window.print();
-    }, 60);
+    flushSync(() => setPrintMode(targetMode));
+    window.print();
   }
 
   function toggleReaderSetting(setting: keyof typeof readerSettings) {
@@ -396,21 +395,24 @@ export function BookReaderPage() {
 
           <button
             type="button"
+            aria-expanded={showPrintPanel}
+            aria-controls={showPrintPanel ? 'book-print-options' : undefined}
             onClick={() => setShowPrintPanel((v) => !v)}
             className="inline-flex items-center gap-1.5 rounded-xl bg-[#E85D4A] px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-[#d64c3a]"
           >
             <Printer className="h-3.5 w-3.5" />
-            Print / Make Booklet
+            Print book
           </button>
         </div>
       </div>
 
       {/* Print & Booklet Assembly Panel (Hidden in Print) */}
       {showPrintPanel && (
-        <section className="no-print rounded-2xl border border-amber-300 bg-amber-50/80 p-5 space-y-4">
+        <section id="book-print-options" aria-labelledby="book-print-heading"
+          className="no-print rounded-2xl border border-amber-300 bg-amber-50/80 p-5 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
-              <h2 className="font-display text-lg font-bold text-slate-900 flex items-center gap-2">
+              <h2 id="book-print-heading" className="font-display text-lg font-bold text-slate-900 flex items-center gap-2">
                 <Scissors className="h-5 w-5 text-[#E85D4A]" />
                 Print &amp; Assemble &ldquo;{book.title}&rdquo;
               </h2>
@@ -427,21 +429,21 @@ export function BookReaderPage() {
                 className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
               >
                 <Printer className="h-4 w-4" />
-                Print Foldable Booklet (Double-Sided)
+                Print foldable booklet (double-sided)
               </button>
               <button
                 type="button"
                 onClick={() => triggerPrint('portrait')}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50"
               >
-                Full-Page (Single-Sided)
+                Print full-size pages (single-sided)
               </button>
               <button
                 type="button"
                 onClick={() => triggerPrint('guide')}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400 bg-white px-3.5 py-2 text-xs font-semibold text-amber-950 hover:bg-amber-100"
               >
-                Print Assembly Guide Only
+                Print assembly guide only
               </button>
             </div>
           </div>
@@ -454,7 +456,7 @@ export function BookReaderPage() {
               Choose <strong>Layout: Landscape</strong>,{' '}
               <strong>Two-Sided: Flip on Short Edge</strong>, and{' '}
               <strong>Scale: 100%</strong>. (If your printer has no duplex,
-              choose <em>Full-Page Single-Sided</em> instead!)
+              choose <em>Print full-size pages</em>.)
             </div>
             <div className="rounded-xl bg-white p-3 border border-amber-200">
               <strong className="block font-display text-slate-900 mb-1">
@@ -723,7 +725,7 @@ export function BookReaderPage() {
             <ol className="list-decimal pl-5 space-y-3 text-sm text-slate-800">
               <li>
                 <strong>Print Settings:</strong> Select{' '}
-                <em>Print Foldable Booklet (Double-Sided)</em>. In your
+                <em>Print foldable booklet (double-sided)</em>. In your
                 browser&apos;s print dialog, choose <strong>Landscape</strong>{' '}
                 orientation, enable <strong>Two-Sided / Duplex</strong>, and
                 select <strong>Flip on Short Edge</strong> at{' '}
@@ -732,7 +734,7 @@ export function BookReaderPage() {
               <li>
                 <strong>Single-Sided Alternative:</strong> If your printer does
                 not support double-sided printing, use{' '}
-                <em>Full-Page (Single-Sided)</em> mode and staple along the
+                <em>Print full-size pages (single-sided)</em> and staple along the
                 left-hand dotted margin.
               </li>
               <li>
