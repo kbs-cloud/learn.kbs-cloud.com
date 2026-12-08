@@ -184,11 +184,11 @@ export function FlashcardPractice({
   if (!selectedDeck) {
     return (
       <div className="space-y-6">
-        {/* Phase Filter Pills */}
+        {/* Grade filters */}
         <div
           className="flex flex-wrap items-center gap-2"
           role="group"
-          aria-label="Filter flashcard decks by phase"
+          aria-label="Filter flashcard decks by grade range"
         >
           <button
             type="button"
@@ -200,7 +200,7 @@ export function FlashcardPractice({
                 : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300 hover:bg-slate-50'
             }`}
           >
-            All Phases
+            All grades
           </button>
           {PHASES.map((phase) => {
             const active = selectedPhase === phase.id;
@@ -216,7 +216,7 @@ export function FlashcardPractice({
                     : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300 hover:bg-slate-50'
                 }`}
               >
-                {phase.shortName}
+                {phase.gradeRange}
               </button>
             );
           })}
@@ -227,10 +227,10 @@ export function FlashcardPractice({
           <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center">
             <Layers className="w-10 h-10 text-slate-300 mx-auto mb-3" />
             <p className="text-slate-700 font-semibold">
-              No flashcard decks in this phase yet.
+              No flashcard decks for this grade range yet.
             </p>
             <p className="text-sm text-slate-500 mt-1">
-              Try selecting All Phases or Phase 1–2 to practice available decks.
+              Try All grades to browse the available decks.
             </p>
           </div>
         ) : (
@@ -250,7 +250,7 @@ export function FlashcardPractice({
                       <span
                         className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${phaseInfo.badgeClass}`}
                       >
-                        {phaseInfo.shortName} · {phaseInfo.gradeRange}
+                        {phaseInfo.gradeRange}
                       </span>
                       {completed && (
                         <span
@@ -340,7 +340,7 @@ export function FlashcardPractice({
             <span
               className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${phaseInfo.badgeClass}`}
             >
-              {phaseInfo.shortName}
+              {phaseInfo.gradeRange}
             </span>
           </div>
           <span className="text-sm font-semibold text-slate-600">

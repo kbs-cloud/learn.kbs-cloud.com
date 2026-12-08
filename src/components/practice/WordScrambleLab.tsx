@@ -330,11 +330,11 @@ export function WordScrambleLab({
   if (!selectedPack) {
     return (
       <div className="space-y-6">
-        {/* Phase Filter Pills */}
+        {/* Grade filters */}
         <div
           className="flex flex-wrap items-center gap-2"
           role="group"
-          aria-label="Filter spelling packs by phase"
+          aria-label="Filter spelling packs by grade range"
         >
           <button
             type="button"
@@ -346,7 +346,7 @@ export function WordScrambleLab({
                 : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300 hover:bg-slate-50'
             }`}
           >
-            All Phases
+            All grades
           </button>
           {PHASES.map((phase) => {
             const active = selectedPhase === phase.id;
@@ -362,7 +362,7 @@ export function WordScrambleLab({
                     : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300 hover:bg-slate-50'
                 }`}
               >
-                {phase.shortName}
+                {phase.gradeRange}
               </button>
             );
           })}
@@ -385,7 +385,7 @@ export function WordScrambleLab({
                     <span
                       className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${phaseInfo.badgeClass}`}
                     >
-                      {phaseInfo.shortName} · {pack.category}
+                      {phaseInfo.gradeRange} · {pack.category}
                     </span>
                     {completed && (
                       <span
@@ -463,7 +463,7 @@ export function WordScrambleLab({
             <span
               className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${phaseInfo.badgeClass}`}
             >
-              {phaseInfo.shortName}
+              {phaseInfo.gradeRange}
             </span>
           </div>
           <span className="text-sm font-semibold text-slate-600">

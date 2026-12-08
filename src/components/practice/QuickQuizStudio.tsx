@@ -141,11 +141,11 @@ export function QuickQuizStudio({
   if (!activePack) {
     return (
       <div className="space-y-6">
-        {/* Phase Filter Pills */}
+        {/* Grade filters */}
         <div
           className="flex flex-wrap items-center gap-2"
           role="group"
-          aria-label="Filter quizzes by learning phase"
+          aria-label="Filter quizzes by grade range"
         >
           <button
             type="button"
@@ -157,7 +157,7 @@ export function QuickQuizStudio({
                 : 'bg-white text-slate-700 border border-slate-200 hover:bg-amber-50 hover:border-amber-300'
             }`}
           >
-            All Phases ({QUIZ_PACKS.length})
+            All grades ({QUIZ_PACKS.length})
           </button>
 
           {PHASES.map((phase) => {
@@ -174,7 +174,7 @@ export function QuickQuizStudio({
                     : 'bg-white text-slate-700 border border-slate-200 hover:bg-amber-50 hover:border-amber-300'
                 }`}
               >
-                {phase.shortName}
+                {phase.gradeRange}
               </button>
             );
           })}
@@ -196,7 +196,7 @@ export function QuickQuizStudio({
                     <span
                       className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${phaseInfo.badgeClass}`}
                     >
-                      {phaseInfo.shortName} • {phaseInfo.gradeRange}
+                      {phaseInfo.gradeRange}
                     </span>
                     {completed && (
                       <span
@@ -272,7 +272,7 @@ export function QuickQuizStudio({
           <span
             className={`inline-flex items-center rounded-full border px-3 py-0.5 text-xs font-semibold ${phaseInfo.badgeClass}`}
           >
-            {phaseInfo.shortName} • {activePack.title}
+            {phaseInfo.gradeRange} • {activePack.title}
           </span>
         </div>
 
@@ -384,7 +384,7 @@ export function QuickQuizStudio({
           <span
             className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold ${phaseInfo.badgeClass}`}
           >
-            {phaseInfo.shortName}
+            {phaseInfo.gradeRange}
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 border border-teal-200 px-3.5 py-1 text-xs font-bold text-teal-900">
             Score: {score} / {activeQuestions.length}
