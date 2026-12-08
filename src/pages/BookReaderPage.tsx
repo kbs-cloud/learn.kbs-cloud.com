@@ -23,6 +23,18 @@ import {
   type BookletLogicalPage,
 } from '../utils/bookletImposition';
 
+const readerSettingsKey = 'kbs-learn-reader-settings';
+
+function readReaderSettings() {
+  const defaults = { largeText: false, dyslexiaMode: false };
+  try {
+    const saved = JSON.parse(localStorage.getItem(readerSettingsKey) ?? 'null');
+    return { largeText: saved?.largeText === true, dyslexiaMode: saved?.dyslexiaMode === true };
+  } catch {
+    return defaults;
+  }
+}
+
 function renderHighlightedText(text: string, highlightWords?: string[]) {
   if (!highlightWords || highlightWords.length === 0) return text;
   const escaped = highlightWords.map((w) =>
@@ -224,8 +236,8 @@ export function BookReaderPage() {
 
   // Page index: 0..book.pages.length-1 are story pages; book.pages.length is the end screen
   const [pageIndex, setPageIndex] = useState(0);
-  const [fontSize, setFontSize] = useState<'normal' | 'large'>('normal');
-  const [dyslexiaMode, setDyslexiaMode] = useState(false);
+  const [readerSettings, setReaderSettings] = useState(readReaderSettings);
+  const { largeText, dyslexiaMode } = readerSettings;
   const [speaking, setSpeaking] = useState(false);
   const narration = useRef<SpeechSynthesisUtterance | null>(null);
   const pageHeading = useRef<HTMLHeadingElement>(null);
@@ -311,6 +323,16 @@ export function BookReaderPage() {
     }, 60);
   }
 
+  function toggleReaderSetting(setting: keyof typeof readerSettings) {
+    const next = { ...readerSettings, [setting]: !readerSettings[setting] };
+    setReaderSettings(next);
+    try {
+      localStorage.setItem(readerSettingsKey, JSON.stringify(next));
+    } catch {
+      // Keep the setting for the current reader when storage is unavailable.
+    }
+  }
+
   return (
     <div className="space-y-6">
       {/* Top Action Bar (Hidden in Print) */}
@@ -342,7 +364,8 @@ export function BookReaderPage() {
 
           <button
             type="button"
-            onClick={() => setDyslexiaMode((v) => !v)}
+            aria-pressed={dyslexiaMode}
+            onClick={() => toggleReaderSetting('dyslexiaMode')}
             className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold ${
               dyslexiaMode
                 ? 'border-slate-900 bg-slate-900 text-white'
@@ -355,12 +378,13 @@ export function BookReaderPage() {
 
           <button
             type="button"
-            onClick={() =>
-              setFontSize((s) => (s === 'normal' ? 'large' : 'normal'))
-            }
-            className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            aria-pressed={largeText}
+            onClick={() => toggleReaderSetting('largeText')}
+            className={`rounded-xl border px-3 py-1.5 text-xs font-semibold ${largeText
+              ? 'border-slate-900 bg-slate-900 text-white'
+              : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}`}
           >
-            Text: {fontSize === 'normal' ? 'Standard' : 'Large'}
+            Larger text
           </button>
 
           <button
@@ -493,7 +517,7 @@ export function BookReaderPage() {
                   className={`text-slate-900 leading-relaxed ${
                     dyslexiaMode ? 'dyslexia-friendly' : 'font-display'
                   } ${
-                    fontSize === 'large'
+                    largeText
                       ? 'text-xl sm:text-2xl'
                       : 'text-lg sm:text-xl'
                   }`}
