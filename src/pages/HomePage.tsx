@@ -16,6 +16,8 @@ const startingPoints = [
 const subjects = [
   { name: 'Reading', skill: 'Reading Comprehension' },
   { name: 'Math', skill: 'Math & Logic' },
+  { name: 'Science', skill: 'Nature & Science' },
+  { name: 'Social studies', skill: 'Social Studies' },
   { name: 'Spelling', skill: 'Spelling' },
   { name: 'Vocabulary', skill: 'Vocabulary' },
 ];

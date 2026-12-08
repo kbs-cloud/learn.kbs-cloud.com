@@ -29,6 +29,19 @@ const pathwaySkills: Record<string, string[]> = {
   'fractions-in-the-kitchen': ['Math & Logic', 'Fractions'],
 };
 
+const scienceCategories = new Set([
+  'Animals', 'Astronomy', 'Earth Science', 'Ecosystems', 'Health & Nutrition',
+  'Life Science', 'Marine Life', 'Nature', 'Physical Science', 'Prehistoric Life',
+  'Science', 'Science & Tech',
+]);
+const socialStudiesCategories = new Set(['Community', 'Geography', 'World & History', 'World History']);
+
+function categorySkills(category: string) {
+  if (scienceCategories.has(category)) return [category, 'Nature & Science'];
+  if (socialStudiesCategories.has(category)) return [category, 'Social Studies'];
+  return [category];
+}
+
 const skillsByBook = new Map<string, string[]>();
 for (const pathway of MINI_PATHWAYS) {
   for (const step of pathway.steps) {
@@ -53,20 +66,20 @@ export const ACTIVITIES: ActivityResource[] = [
     id: book.id, title: book.title, completionId: book.id,
     kind: 'book', phase: book.phase, printable: true,
     href: `/books/${book.slug}`,
-    skills: [...new Set(['Reading Comprehension', book.category, ...(skillsByBook.get(book.id) ?? [])])],
+    skills: [...new Set(['Reading Comprehension', ...categorySkills(book.category), ...(skillsByBook.get(book.id) ?? [])])],
     searchText: [book.subtitle, book.description, ...book.vocabulary.map(({ word }) => word)].join(' '),
   })),
   ...WORD_SEARCH_PACKS.map((pack): ActivityResource => ({
     id: pack.id, title: pack.title, completionId: pack.id,
     kind: 'word-search', phase: pack.phase, printable: true,
     href: `/word-search?pack=${pack.id}`,
-    skills: ['Vocabulary', pack.category], searchText: pack.words.join(' '),
+    skills: [...new Set(['Vocabulary', ...categorySkills(pack.category)])], searchText: pack.words.join(' '),
   })),
   ...CROSSWORD_PACKS.map((pack): ActivityResource => ({
     id: pack.id, title: pack.title, completionId: pack.id,
     kind: 'crossword', phase: pack.phase, printable: true,
     href: `/crosswords?pack=${pack.id}`,
-    skills: ['Vocabulary', pack.category], searchText: pack.description,
+    skills: [...new Set(['Vocabulary', ...categorySkills(pack.category)])], searchText: pack.description,
   })),
   ...FLASHCARD_DECKS.map((deck): ActivityResource => {
     const id = `flashcard-${deck.id}`;
@@ -82,13 +95,13 @@ export const ACTIVITIES: ActivityResource[] = [
     id: `spelling-${pack.id}`, title: pack.title, completionId: `spelling-${pack.id}`,
     kind: 'practice', phase: pack.phase, printable: false,
     href: `/practice-sets?spelling=${pack.id}`,
-    skills: ['Spelling', pack.category], searchText: pack.description,
+    skills: ['Spelling', ...categorySkills(pack.category)], searchText: pack.description,
   })),
   ...QUIZ_PACKS.map((pack): ActivityResource => ({
     id: `quiz-${pack.id}`, title: pack.title, completionId: `quiz-${pack.id}`,
     kind: 'practice', phase: pack.phase, printable: false,
     href: `/practice-sets?quiz=${pack.id}`,
-    skills: [pack.category, ...(pack.skills ?? [])], searchText: 'Quiz ' + pack.description,
+    skills: [...new Set([...categorySkills(pack.category), ...(pack.skills ?? [])])], searchText: 'Quiz ' + pack.description,
   })),
   ...PHASES.flatMap((phase): ActivityResource[] => {
     const base = `/worksheets?tab=math&phase=${phase.id}`;
