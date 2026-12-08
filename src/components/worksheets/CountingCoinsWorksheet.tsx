@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, type CSSProperties } from 'react';
 import { Printer, RefreshCw, Coins, CheckSquare } from 'lucide-react';
 import { PrintableSheetHeader } from './PrintableSheetHeader';
 import type { PhaseId } from '../../types/curriculum';
@@ -168,7 +168,8 @@ function CoinSvg({ type }: { type: CoinType }) {
       width={meta.size}
       height={meta.size}
       viewBox={`0 0 ${meta.size} ${meta.size}`}
-      className="shrink-0"
+      className="shrink-0 print:size-[var(--print-coin-size)]"
+      style={{ '--print-coin-size': `${Math.round(meta.size * 0.78)}px` } as CSSProperties}
       aria-label={`${meta.label} coin`}
     >
       <circle
@@ -236,9 +237,9 @@ export function CountingCoinsWorksheet({
   );
 
   const levelDescriptions: Record<CoinLevel, string> = {
-    '2': `${PHASE_MAP[2].shortName} • Pennies (1¢) & Nickels (5¢)`,
-    '3': `${PHASE_MAP[3].shortName} • Mixed Coins Under $1.00`,
-    '4-5': `${PHASE_MAP[4].shortName}–5 • Mixed Coins up to $2.00 & Making Change`,
+    '2': `${PHASE_MAP[2].gradeRange} · Pennies (1¢) & Nickels (5¢)`,
+    '3': `${PHASE_MAP[3].gradeRange} · Mixed Coins Under $1.00`,
+    '4-5': 'Grades 3–6 · Mixed Coins up to $2.00 & Making Change',
   };
 
   const useDollarFormat = level !== '2';
@@ -256,14 +257,15 @@ export function CountingCoinsWorksheet({
             <div className="flex flex-wrap gap-1.5">
               {(
                 [
-                  { id: '2', label: 'Phase 2 (1¢ & 5¢)' },
-                  { id: '3', label: 'Phase 3 (Under $1.00)' },
-                  { id: '4-5', label: 'Phase 4–5 (Up to $2.00 + Change)' },
+                  { id: '2', label: PHASE_MAP[2].gradeRange },
+                  { id: '3', label: PHASE_MAP[3].gradeRange },
+                  { id: '4-5', label: 'Grades 3–6' },
                 ] as const
               ).map((opt) => (
                 <button
                   key={opt.id}
                   type="button"
+                  aria-pressed={level === opt.id}
                   onClick={() => setLevel(opt.id)}
                   className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition ${
                     level === opt.id
@@ -331,17 +333,17 @@ export function CountingCoinsWorksheet({
         </div>
 
         {/* 8 Coin-Counting Rows */}
-        <div className="space-y-2.5">
+        <div className="space-y-2.5 print:space-y-1.5">
           {rows.map((row) => (
             <div
               key={row.id}
-              className="print-avoid-break flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-300 bg-white px-4 py-2.5"
+              className="print-avoid-break flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-300 bg-white px-4 py-2.5 print:px-3 print:py-1"
             >
               <div className="flex flex-wrap items-center gap-2.5">
                 <span className="w-6 text-sm font-bold text-slate-500">
                   {row.id}.
                 </span>
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2 print:gap-1.5">
                   {row.coins.map((coin, idx) => (
                     <CoinSvg key={idx} type={coin} />
                   ))}
@@ -366,11 +368,11 @@ export function CountingCoinsWorksheet({
 
         {/* Make Change Word Problems (Phase 4-5) */}
         {changeProblems.length > 0 && (
-          <div className="print-avoid-break mt-6 rounded-xl border-2 border-slate-700 p-4">
-            <h3 className="mb-3 text-base font-bold text-slate-900">
+          <div className="print-avoid-break mt-6 rounded-xl border-2 border-slate-700 p-4 print:mt-3 print:p-3">
+            <h3 className="mb-3 text-base font-bold text-slate-900 print:mb-2">
               Make Change Word Problems
             </h3>
-            <div className="space-y-3">
+            <div className="space-y-3 print:space-y-2">
               {changeProblems.map((cp) => (
                 <div
                   key={cp.id}

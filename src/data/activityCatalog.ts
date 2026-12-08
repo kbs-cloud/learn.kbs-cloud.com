@@ -8,6 +8,7 @@ import { PHASES } from './phases';
 import { QUIZ_PACKS } from './quizPacks';
 import { SPELLING_PACKS } from './spellingPacks';
 import { WORD_SEARCH_PACKS } from './wordSearchPacks';
+import { worksheetTopicHref, worksheetTopics } from './worksheetTopics';
 
 export interface ActivityResource {
   id: string;
@@ -102,6 +103,16 @@ export const ACTIVITIES: ActivityResource[] = [
     href: `/worksheets?tab=math&phase=${phase.id}`,
     skills: ['Math & Logic', ...mathSkills[phase.id]],
   })),
+  ...worksheetTopics.flatMap(topic => topic.phases.map((phase): ActivityResource => ({
+    id: `worksheet-${topic.tab}-${phase}`,
+    title: topic.title,
+    phase,
+    kind: 'worksheet',
+    printable: true,
+    href: worksheetTopicHref(topic.tab, phase),
+    skills: topic.skills,
+    searchText: topic.searchText,
+  }))),
   {
     id: 'worksheet-handwriting', title: 'Handwriting & Tracing',
     kind: 'worksheet', phase: 1, printable: true,

@@ -1,6 +1,9 @@
 import { useState, useMemo } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
+  ArrowLeft,
+  Clock,
+  Coins,
   Printer,
   RefreshCw,
   PenTool,
@@ -9,9 +12,13 @@ import {
   Shapes,
   Sparkles,
 } from 'lucide-react';
+import { CountingCoinsWorksheet } from '../components/worksheets/CountingCoinsWorksheet';
+import { PrintableSheetHeader } from '../components/worksheets/PrintableSheetHeader';
+import { TellingTimeWorksheet } from '../components/worksheets/TellingTimeWorksheet';
 import type { PhaseId } from '../types/curriculum';
 import { PHASES, PHASE_MAP } from '../data/phases';
 import { FLASHCARD_DECKS } from '../data/flashcards';
+import { worksheetTopicHref, worksheetTopics } from '../data/worksheetTopics';
 import { generateMathProblems, type MathProblem } from '../utils/mathGenerator';
 
 type WorksheetTab = 'handwriting' | 'math' | 'flashcards' | 'shapes';
@@ -21,35 +28,7 @@ type CardGridLayout = '3x3' | '2x4';
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 const VOWELS = ['A', 'E', 'I', 'O', 'U'];
 
-function PrintableSheetHeader({
-  title,
-  subtitle,
-}: {
-  title: string;
-  subtitle: string;
-}) {
-  return (
-    <div className="mb-6 border-b-2 border-slate-800 pb-4">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-            KBS Learn • Printable Worksheet
-          </p>
-          <h2 className="text-2xl font-bold text-slate-900">{title}</h2>
-          <p className="text-sm text-slate-600">{subtitle}</p>
-        </div>
-        <div className="flex gap-6 pt-1 text-sm text-slate-700">
-          <div>
-            Name: <span className="inline-block w-36 border-b border-slate-400" />
-          </div>
-          <div>
-            Date: <span className="inline-block w-24 border-b border-slate-400" />
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
+const topicIcons = { 'telling-time': Clock, 'counting-coins': Coins };
 
 function HandwritingLine({
   modelText,
@@ -190,6 +169,21 @@ export function WorksheetsPage() {
   const [params] = useSearchParams();
   const tab = params.get('tab');
   const phase = PHASES.find((entry) => String(entry.id) === params.get('phase'))?.id ?? 1;
+  const topic = worksheetTopics.find(entry => entry.tab === tab);
+  if (topic) {
+    const Worksheet = topic.tab === 'telling-time' ? TellingTimeWorksheet : CountingCoinsWorksheet;
+    return (
+      <div className="mx-auto max-w-5xl space-y-4">
+        <header className="no-print space-y-2">
+          <Link to="/worksheets" className="inline-flex items-center gap-2 text-sm font-semibold text-teal-800 underline underline-offset-4">
+            <ArrowLeft size={16} aria-hidden="true" /> All worksheet types
+          </Link>
+          <h1 className="font-display text-3xl font-bold text-slate-900">{topic.title}</h1>
+        </header>
+        <Worksheet key={`${topic.tab}:${phase}`} initialPhase={phase} />
+      </div>
+    );
+  }
   const initialTab = tab === 'math' || tab === 'flashcards' || tab === 'shapes' ? tab : 'handwriting';
   const deck = FLASHCARD_DECKS.find(({ id }) => id === params.get('deck')) ?? FLASHCARD_DECKS[0];
   return <WorksheetsStudio key={`${initialTab}:${phase}:${deck.id}`} initialTab={initialTab}
@@ -336,8 +330,7 @@ function WorksheetsStudio({ initialTab, initialPhase, initialDeckId }: {
               Create &amp; Print Practice Sheets
             </h1>
             <p className="mt-1 text-slate-600">
-              Customize handwriting lines, math drills, cut-out flashcards, and
-              shape activities — then print cleanly.
+              Choose a worksheet type and adjust it for your learner.
             </p>
           </div>
           <button
@@ -380,6 +373,16 @@ function WorksheetsStudio({ initialTab, initialPhase, initialDeckId }: {
                 </div>
                 <span className="mt-2 text-sm font-semibold">{tab.label}</span>
               </button>
+            );
+          })}
+          {worksheetTopics.map(topic => {
+            const Icon = topicIcons[topic.tab];
+            return (
+              <Link key={topic.tab} to={worksheetTopicHref(topic.tab)}
+                className="flex min-w-0 flex-col items-start rounded-xl border border-slate-200 bg-white p-3.5 text-left text-slate-700 transition hover:border-slate-300 hover:bg-slate-50">
+                <Icon size={16} aria-hidden="true" />
+                <span className="mt-2 text-sm font-semibold">{topic.title}</span>
+              </Link>
             );
           })}
         </div>

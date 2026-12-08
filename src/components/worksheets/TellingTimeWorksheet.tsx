@@ -227,10 +227,10 @@ export function TellingTimeWorksheet({
   );
 
   const levelDescriptions: Record<TimeLevel, string> = {
-    '1-2': `${PHASE_MAP[1].shortName}–2 • On the Hour (:00)`,
-    '3': `${PHASE_MAP[3].shortName} • Half-Hour & Quarter-Hour`,
-    '4': `${PHASE_MAP[4].shortName} • 5-Minute Intervals`,
-    '5': `${PHASE_MAP[5].shortName} • 1-Minute Intervals & Elapsed Time`,
+    '1-2': 'Pre-K & Kindergarten · On the Hour',
+    '3': `${PHASE_MAP[3].gradeRange} · Half-Hour & Quarter-Hour`,
+    '4': `${PHASE_MAP[4].gradeRange} · 5-Minute Intervals`,
+    '5': `${PHASE_MAP[5].gradeRange} · 1-Minute Intervals & Elapsed Time`,
   };
 
   const sheetTitle =
@@ -254,15 +254,16 @@ export function TellingTimeWorksheet({
             <div className="flex flex-wrap gap-1.5">
               {(
                 [
-                  { id: '1-2', label: 'Phase 1–2 (:00)' },
-                  { id: '3', label: 'Phase 3 (Quarter/Half)' },
-                  { id: '4', label: 'Phase 4 (5-Min)' },
-                  { id: '5', label: 'Phase 5 (1-Min + Elapsed)' },
+                  { id: '1-2', label: 'Pre-K & Kindergarten' },
+                  { id: '3', label: PHASE_MAP[3].gradeRange },
+                  { id: '4', label: PHASE_MAP[4].gradeRange },
+                  { id: '5', label: PHASE_MAP[5].gradeRange },
                 ] as const
               ).map((opt) => (
                 <button
                   key={opt.id}
                   type="button"
+                  aria-pressed={level === opt.id}
                   onClick={() => setLevel(opt.id)}
                   className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition ${
                     level === opt.id
@@ -287,6 +288,7 @@ export function TellingTimeWorksheet({
               <button
                 key={opt.id}
                 type="button"
+                aria-pressed={mode === opt.id}
                 onClick={() => setMode(opt.id)}
                 className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition ${
                   mode === opt.id

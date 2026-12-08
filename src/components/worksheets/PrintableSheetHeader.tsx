@@ -15,7 +15,7 @@ export function PrintableSheetHeader({
           <h2 className="text-2xl font-bold text-slate-900">{title}</h2>
           <p className="text-sm text-slate-600">{subtitle}</p>
         </div>
-        <div className="flex gap-6 pt-1 text-sm text-slate-700">
+        <div className="flex flex-wrap gap-x-6 gap-y-2 pt-1 text-sm text-slate-700">
           <div>
             Name: <span className="inline-block w-36 border-b border-slate-400" />
           </div>
