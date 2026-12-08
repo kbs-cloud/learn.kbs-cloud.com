@@ -156,7 +156,7 @@ export function Layout({ children }: { children: ReactNode }) {
       </header>
 
       <main ref={main} tabIndex={-1} className="flex-1 mx-auto w-full max-w-6xl px-4 py-6 focus:outline-none sm:px-6 sm:py-8">
-        {pathname !== '/profiles' && <LearnerBar key={key + active} />}
+        {pathname !== '/profiles' && <LearnerBar key={key} />}
         {returnPathway && (
           <Link to={`/pathways/custom/${returnPathway.id}`} className="no-print mb-4 inline-flex items-center gap-2 text-sm font-semibold text-teal-800 underline underline-offset-4">
             <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" /> Back to {returnPathway.title}
