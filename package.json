@@ -11,7 +11,7 @@
     "build:server": "tsc -p tsconfig.server.json",
     "build": "npm run build:client && npm run build:server",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.server.json --noEmit",
-    "test": "npm run build:server && node --test tests/accounts.test.mjs",
+    "test": "npm run build:server && node --experimental-strip-types --test tests/accounts.test.mjs tests/activities.test.mjs",
     "start": "node dist-server/index.js"
   },
   "dependencies": {
