@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ActivityFinder } from '../components/ActivityFinder';
 import { ActivatePathwayButton } from '../components/pathways/ActivatePathwayButton';
 import { AssignPathway } from '../components/pathways/AssignPathway';
-import { customPathwayPath, usePathwayActivities } from '../components/pathways/pathwayActivities';
+import { customPathwayPath, findActivePathway, usePathwayActivities } from '../components/pathways/pathwayActivities';
 import type { ActivityResource } from '../data/activityCatalog';
 import { getPathwayStep, MINI_PATHWAYS } from '../data/miniPathways';
 import { PHASE_MAP } from '../data/phases';
@@ -44,9 +44,13 @@ export function CustomPathwayPage() {
         <p className="text-sm font-semibold text-teal-800">{completedCount} of {rows.length} steps complete</p>
       </div>
       {learner?.role === 'owner' && (
-        <div className="flex flex-wrap items-start gap-3">
-          <ActivatePathwayButton pathwayId={pathway.id} />
-          <Link to={`${customPathwayPath(pathway.id)}/edit`} className="learn-primary">Edit pathway</Link>
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <ActivatePathwayButton pathwayId={pathway.id} />
+            <Link to={`${customPathwayPath(pathway.id)}/edit`} className="learn-primary">Edit pathway</Link>
+            <Link to="/profiles" className="text-sm font-semibold text-teal-800 underline underline-offset-4">Manage learner sharing</Link>
+          </div>
+          <AssignPathway pathway={pathway} />
         </div>
       )}
       <ol className="list-decimal space-y-3 pl-7 marker:font-bold marker:text-teal-800">
@@ -75,7 +79,6 @@ export function CustomPathwayPage() {
           </li>
         ))}
       </ol>
-      {learner?.role === 'owner' && <AssignPathway pathway={pathway} />}
     </section>
   );
 }
@@ -114,8 +117,7 @@ function CustomPathwayForm({ learner, pathway, initialTitle, initialSteps }: {
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const backPath = pathway ? customPathwayPath(pathway.id) : '/pathways';
-  const currentPathway = learner.pathways?.find(entry => entry.id === learner.activePathwayId) ??
-    MINI_PATHWAYS.find(entry => entry.id === learner.activePathwayId);
+  const currentPathway = findActivePathway(learner);
 
   function addStep(activity: ActivityResource) {
     if (saving) return;

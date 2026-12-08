@@ -1,11 +1,18 @@
 import { useMemo } from 'react';
 import { getActivities } from '../../data/activityCatalog';
+import { MINI_PATHWAYS } from '../../data/miniPathways';
 import { usePracticeSets } from '../../profiles/practiceSets';
 import { getAssignedPracticeSets, type Profile } from '../../profiles/storage';
 import type { CustomPathway } from '../../types/pathways';
 
 export function customPathwayPath(pathwayId: string) {
   return `/pathways/custom/${pathwayId}`;
+}
+
+export function findActivePathway(learner?: Profile) {
+  const id = learner?.activePathwayId;
+  return learner?.pathways?.find(pathway => pathway.id === id) ??
+    MINI_PATHWAYS.find(pathway => pathway.id === id);
 }
 
 export function usePathwayActivities(learner: Profile | undefined, pathway?: CustomPathway, editing = false) {
