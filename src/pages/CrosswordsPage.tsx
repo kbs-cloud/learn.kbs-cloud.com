@@ -494,7 +494,7 @@ function CrosswordsStudio({ initialPackId, linked }: { initialPackId: string; li
                 onChange={(e) => setIncludeAnswerKey(e.target.checked)}
                 className="rounded border-slate-300"
               />
-              Answer Key on Page 2
+              Include answer key when printing
             </label>
             <button
               type="button"
@@ -576,7 +576,7 @@ function CrosswordsStudio({ initialPackId, linked }: { initialPackId: string; li
                   return (
                     <div
                       key={key}
-                      className={`relative h-8 w-8 sm:h-9 sm:w-9 bg-white flex items-center justify-center cursor-pointer ${
+                      className={`relative flex h-8 w-8 cursor-pointer items-center justify-center bg-white sm:h-9 sm:w-9 print:bg-white print:ring-0 ${
                         isSelected
                           ? 'ring-2 ring-inset ring-amber-500 bg-amber-50'
                           : status === 'correct'
@@ -614,7 +614,7 @@ function CrosswordsStudio({ initialPackId, linked }: { initialPackId: string; li
                         }}
                         aria-label={`Row ${r + 1} Column ${c + 1}`}
                         aria-description={status && (status === 'correct' ? 'Correct letter' : 'Incorrect letter')}
-                        className="h-full w-full bg-transparent text-center font-display text-base font-bold uppercase text-slate-900 focus:outline-none pt-1"
+                        className="h-full w-full bg-transparent pt-1 text-center font-display text-base font-bold uppercase text-slate-900 focus:outline-none print:hidden"
                       />
                     </div>
                   );

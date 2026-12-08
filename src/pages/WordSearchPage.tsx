@@ -470,7 +470,7 @@ function WordSearchStudio({ initialPackId, linked }: { initialPackId: string; li
                 onChange={(e) => setIncludeAnswerKey(e.target.checked)}
                 className="rounded border-slate-300"
               />
-              Include Answer Key on Page 2
+              Include answer key when printing
             </label>
           </div>
 
@@ -568,7 +568,7 @@ function WordSearchStudio({ initialPackId, linked }: { initialPackId: string; li
                           onMouseEnter={() => {
                             if (anchorCell) setHoverCell({ r, c });
                           }}
-                          className={`flex items-center justify-center border border-slate-200 font-display font-bold transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-slate-900 ${
+                          className={`flex items-center justify-center border border-slate-200 font-display font-bold transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-slate-900 print:bg-white print:text-slate-900 print:outline-none ${
                             puzzle.grid.length <= 10
                               ? 'h-9 w-9 sm:h-10 sm:w-10 text-base sm:text-lg'
                               : puzzle.grid.length <= 13
@@ -596,7 +596,7 @@ function WordSearchStudio({ initialPackId, linked }: { initialPackId: string; li
 
           <div className="w-full lg:w-64 shrink-0">
             <h3 aria-live="polite" aria-atomic="true" className="font-display text-sm font-bold uppercase tracking-wider text-slate-700 mb-3">
-              Words to Find ({foundCount}/{puzzle.placedWords.length})
+              Words to Find <span className="no-print">({foundCount}/{puzzle.placedWords.length})</span>
             </h3>
             <ul className="grid grid-cols-2 lg:grid-cols-1 gap-2">
               {puzzle.placedWords.map((pw) => {
@@ -604,14 +604,14 @@ function WordSearchStudio({ initialPackId, linked }: { initialPackId: string; li
                 return (
                   <li
                     key={pw.word}
-                    className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm font-semibold tracking-wide ${
+                    className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm font-semibold tracking-wide print:border-slate-200 print:bg-white print:text-slate-800 print:no-underline ${
                       found
                         ? 'border-emerald-200 bg-emerald-50 text-emerald-800 line-through'
                         : 'border-slate-200 bg-slate-50/70 text-slate-800'
                     }`}
                   >
                     <span
-                      className={`h-3 w-3 rounded-sm border ${
+                      className={`h-3 w-3 rounded-sm border print:border-slate-400 print:bg-white ${
                         found
                           ? 'border-emerald-600 bg-emerald-600'
                           : 'border-slate-400 bg-white'
