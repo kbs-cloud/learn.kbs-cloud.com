@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigationType, useSearchParams } from 'react-router-dom';
 import {
   BookOpen,
@@ -31,6 +31,7 @@ export function BooksPage() {
   const categoryFilter = CATEGORIES.find((category) => category === searchParams.get('topic'));
   const urlQuery = searchParams.get('q') ?? '';
   const [query, setQuery] = useState(urlQuery);
+  const searchInput = useRef<HTMLInputElement>(null);
   const favoritesOnly = searchParams.get('favorites') === '1';
   const libraryParams = new URLSearchParams(searchParams);
   if (query) libraryParams.set('q', query);
@@ -145,6 +146,7 @@ export function BooksPage() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
             <input
               type="search"
+              ref={searchInput}
               aria-label="Search books"
               value={query}
               onChange={(event) => {
@@ -248,6 +250,7 @@ export function BooksPage() {
           <button type="button" className="learn-primary" onClick={() => {
             setQuery('');
             setSearchParams({}, { replace: true });
+            searchInput.current?.focus();
           }}>
             Clear filters
           </button>
@@ -294,9 +297,8 @@ export function BooksPage() {
                       type="button"
                       disabled={!writable}
                       onClick={() => toggleFavorite(book.id)}
-                      aria-label={
-                        favorite ? 'Remove from favorites' : 'Add to favorites'
-                      }
+                      aria-label={`Favorite ${book.title}`}
+                      aria-pressed={favorite}
                       className="rounded-full p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-500"
                     >
                       <Heart
@@ -326,6 +328,7 @@ export function BooksPage() {
                     <Link
                       to={`/books/${book.slug}`}
                       state={readerState}
+                      aria-label={`Read and print ${book.title}`}
                       className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
                     >
                       <BookOpen className="h-3.5 w-3.5" />

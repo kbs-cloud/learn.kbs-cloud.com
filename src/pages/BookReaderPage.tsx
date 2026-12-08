@@ -357,6 +357,7 @@ export function BookReaderPage() {
             type="button"
             disabled={!writable}
             onClick={() => toggleFavorite(book.id)}
+            aria-pressed={isFavorite(book.id)}
             className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold ${
               isFavorite(book.id)
                 ? 'border-rose-300 bg-rose-50 text-rose-700'
