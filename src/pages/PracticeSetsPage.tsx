@@ -17,6 +17,7 @@ import {
   type PracticeSet,
 } from '../profiles/practiceSets';
 import type { PhaseId } from '../types/curriculum';
+import { activityFinderReturn } from '../utils/activityFinderReturn';
 
 const inputClass = 'mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm';
 const mainButton = 'rounded-lg bg-teal-800 px-4 py-2 text-sm font-bold text-white hover:bg-teal-900';
@@ -144,9 +145,11 @@ export function PracticeSetsPage() {
 
   return (
     <section className="space-y-4">
-      <Link to={savedId ? '/practice-sets' : '/activities'} className="text-sm font-semibold text-teal-800 underline">
-        {savedId ? 'Back to practice sets' : 'Back to Activity Finder'}
-      </Link>
+      {!activityFinderReturn(state) && (
+        <Link to={savedId ? '/practice-sets' : '/activities'} className="text-sm font-semibold text-teal-800 underline">
+          {savedId ? 'Back to practice sets' : 'Back to Activity Finder'}
+        </Link>
+      )}
       <h1 className={title ? 'sr-only' : 'font-display text-3xl font-bold'}>{title ?? 'Practice set unavailable'}</h1>
       {!title && savedId && <p>Choose the learner whose word list you want to use.</p>}
       {spelling && <WordScrambleLab key={`${learner?.id}:${spelling.id}:${spelling.words.map(({ word }) => word).join('-')}`}

@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import { storageLabel, useAccount } from '../profiles/account';
+import { activityFinderReturn } from '../utils/activityFinderReturn';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Home', icon: Home },
@@ -46,6 +47,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const { pathname, state } = useLocation();
   const learner = data?.profiles.find(p => p.id === active);
   const returnPathway = learner?.pathways?.find(pathway => pathway.id === state?.customPathwayId);
+  const returnToFinder = activityFinderReturn(state);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FDFBF7] text-[#1E293B] print:min-h-0">
@@ -132,6 +134,11 @@ export function Layout({ children }: { children: ReactNode }) {
         {returnPathway && (
           <Link to={`/pathways/custom/${returnPathway.id}`} className="no-print mb-4 inline-flex items-center gap-2 text-sm font-semibold text-teal-800 underline underline-offset-4">
             <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" /> Back to {returnPathway.title}
+          </Link>
+        )}
+        {returnToFinder && (
+          <Link to={returnToFinder} className="no-print mb-4 inline-flex items-center gap-2 text-sm font-semibold text-teal-800 underline underline-offset-4">
+            <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" /> Back to activity results
           </Link>
         )}
         {children}

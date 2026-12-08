@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import type { ActivityResource } from '../data/activityCatalog';
 import { PHASES, PHASE_MAP } from '../data/phases';
 
@@ -23,6 +23,7 @@ export function ActivityFinder({
   rememberFilters?: boolean;
 }) {
   const [urlParams, setUrlParams] = useSearchParams();
+  const { search } = useLocation();
   const [localParams, setLocalParams] = useState(() => new URLSearchParams());
   const params = rememberFilters ? urlParams : localParams;
   const query = params.get('q') ?? '';
@@ -123,7 +124,8 @@ export function ActivityFinder({
           <li key={activity.id} className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 p-3">
             <div className="min-w-0">
               {onSelect ? <p className="break-words font-semibold text-slate-900">{activity.title}</p> : (
-                <Link to={activity.href} className="break-words font-semibold text-teal-900 underline decoration-teal-500/50 underline-offset-2 hover:decoration-teal-700">
+                <Link to={activity.href} state={rememberFilters ? { activityFinderSearch: search } : undefined}
+                  className="break-words font-semibold text-teal-900 underline decoration-teal-500/50 underline-offset-2 hover:decoration-teal-700">
                   {activity.title}
                 </Link>
               )}
