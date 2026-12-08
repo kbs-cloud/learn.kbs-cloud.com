@@ -99,9 +99,11 @@ function PracticeSetLibrary() {
     <section className="space-y-5">
       <Link to="/activities" className="text-sm font-semibold text-teal-800 underline">Activity Finder</Link>
       <h1 className="font-display text-3xl font-bold">Practice Sets</h1>
-      <p className="text-slate-700">Turn a word list into spelling practice and add it to a custom pathway.</p>
+      {writable && <p className="text-slate-700">
+        New word lists are saved on this device.
+        {learner?.role === 'owner' && ' Add a list to a custom pathway to make it available to people who can open that learner.'}
+      </p>}
       {!learner && <p>Select a <Link to="/profiles" className="font-semibold text-teal-800 underline">learner profile</Link> to save your word lists.</p>}
-      {learner && <p className="text-sm text-slate-600">Word lists for {learner.name} are saved on this device.</p>}
       {writable && editing === undefined && (
         <button className={mainButton} type="button" onClick={() => { setMessage(''); setEditing(null); }}>New practice set</button>
       )}
@@ -119,21 +121,29 @@ function PracticeSetLibrary() {
           onCancel={() => setEditing(undefined)} />
       )}
       {message && <p role="status" className="text-sm font-semibold text-teal-800">{message}</p>}
+      {learner && editing === undefined && !sets.length && !assigned.length && (
+        <p className="text-sm text-slate-700">No spelling lists for {learner.name} yet. <Link to="/activities?skill=Spelling"
+          className="font-semibold text-teal-800 underline">Browse spelling activities</Link>.</p>
+      )}
       {sets.length + assigned.length > 0 && <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {[...sets, ...assigned].map((set) => (
-          <li className="learn-card space-y-3" key={set.id}>
-            <div>
-              <h2 className="break-words text-lg font-bold">{set.title}</h2>
-              <p className="text-sm text-slate-700">{PHASE_MAP[set.phase].gradeRange} · {set.words.length} {set.words.length === 1 ? 'word' : 'words'}</p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Link to={practiceSetPath(set.id)} className={mainButton}
-                aria-label={`Practice spelling with ${set.title}`}>Practice spelling</Link>
-              {writable && sets.includes(set) && <button type="button" className="learn-primary" aria-label={`Edit ${set.title}`}
-                onClick={() => { setMessage(''); setEditing(set); }}>Edit</button>}
-            </div>
-          </li>
-        ))}
+        {[...sets, ...assigned].map((set) => {
+          const local = sets.includes(set);
+          return (
+            <li className="learn-card space-y-3" key={set.id}>
+              <div>
+                <h2 className="break-words text-lg font-bold">{set.title}</h2>
+                <p className="text-sm text-slate-700">{PHASE_MAP[set.phase].gradeRange} · {set.words.length} {set.words.length === 1 ? 'word' : 'words'}</p>
+                <p className="text-sm text-slate-600">{local ? 'Saved on this device' : 'From a pathway'}</p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Link to={practiceSetPath(set.id)} className={mainButton}
+                  aria-label={`Practice spelling with ${set.title}`}>Practice spelling</Link>
+                {writable && local && <button type="button" className="learn-primary" aria-label={`Edit ${set.title}`}
+                  onClick={() => { setMessage(''); setEditing(set); }}>Edit</button>}
+              </div>
+            </li>
+          );
+        })}
       </ul>}
     </section>
   );
