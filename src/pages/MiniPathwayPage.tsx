@@ -62,47 +62,61 @@ export function MiniPathwayPage() {
     );
   }
 
-  const completed = pathway.steps.filter((entry) => isCompleted(getPathwayStep(entry).id)).length;
+  const steps = pathway.steps.map((entry) => {
+    const details = getPathwayStep(entry);
+    return {
+      ...details,
+      entry,
+      completed: isCompleted(details.id),
+      to: entry.kind === 'book' ? `/books/${entry.book.slug}` : `${path}/${details.id}`,
+      state: entry.kind === 'book' ? { miniPathwayId: pathway.id } : undefined,
+    };
+  });
+  const completed = steps.filter((entry) => entry.completed).length;
+  const next = steps.find((entry) => !entry.completed);
   const hasPacket = pathway.id === 'fractions-in-the-kitchen';
   const hideInPacket = hasPacket ? 'no-print' : '';
   return (
     <section className="max-w-3xl space-y-5 print:max-w-none print:space-y-0">
       <Link to="/pathways" className={`${backLink} ${hideInPacket}`}><ArrowLeft size={16} /> Back to pathways</Link>
       <div className={`space-y-2 ${hideInPacket}`}>
-        <p className="text-sm font-semibold text-teal-800">{PHASE_MAP[pathway.phase].name}</p>
+        <p className="text-sm font-semibold text-teal-800">{PHASE_MAP[pathway.phase].gradeRange}</p>
         <h1 className="font-display text-3xl font-bold">{pathway.title}</h1>
         <p className="text-slate-700">{pathway.goal}</p>
         {activeLearner && <p className="text-sm font-semibold text-teal-800">{completed} of {pathway.steps.length} steps complete</p>}
       </div>
+      {next && (
+        <div className="no-print flex flex-wrap items-center gap-x-3 gap-y-2">
+          <Link to={next.to} state={next.state} className={actionClass} aria-describedby="mini-pathway-next">
+            {completed ? 'Continue pathway' : 'Start pathway'}
+          </Link>
+          <p id="mini-pathway-next" className="min-w-0 text-sm text-slate-700">Next activity: {next.title}</p>
+        </div>
+      )}
       <div className="flex flex-wrap gap-2 empty:hidden print:block">
         <ActivatePathwayButton pathwayId={pathway.id} />
         {hasPacket && <FractionsLearningPacket pathway={pathway} />}
       </div>
       <ol className={`list-decimal space-y-3 pl-7 marker:font-bold marker:text-teal-800 ${hideInPacket}`}>
-        {pathway.steps.map((entry) => {
-          const { id, title, format } = getPathwayStep(entry);
-          const isBook = entry.kind === 'book';
-          return (
-            <li key={id} className="learn-card">
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-600">
-                <span>{format} · {entry.minutes}</span>
-                {isCompleted(id) && (
-                  <span className="inline-flex items-center gap-1 font-semibold text-teal-800">
-                    <CheckCircle2 size={16} aria-hidden="true" /> Complete
-                  </span>
-                )}
-              </div>
-              <h2 className="mt-1 text-xl font-bold">
-                <Link to={isBook ? `/books/${entry.book.slug}` : `${path}/${id}`}
-                  state={isBook ? { miniPathwayId: pathway.id } : undefined}
-                  className="underline decoration-teal-700/40 underline-offset-4 hover:decoration-teal-700">
-                  {title}
-                </Link>
-              </h2>
-              <p className="mt-2 text-sm text-slate-700">{entry.description}</p>
-            </li>
-          );
-        })}
+        {steps.map(({ id, title, format, entry, completed, to, state }) => (
+          <li key={id} className="learn-card">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-600">
+              <span>{format} · {entry.minutes}</span>
+              {completed && (
+                <span className="inline-flex items-center gap-1 font-semibold text-teal-800">
+                  <CheckCircle2 size={16} aria-hidden="true" /> Complete
+                </span>
+              )}
+            </div>
+            <h2 className="mt-1 text-xl font-bold">
+              <Link to={to} state={state}
+                className="underline decoration-teal-700/40 underline-offset-4 hover:decoration-teal-700">
+                {title}
+              </Link>
+            </h2>
+            <p className="mt-2 text-sm text-slate-700">{entry.description}</p>
+          </li>
+        ))}
       </ol>
     </section>
   );

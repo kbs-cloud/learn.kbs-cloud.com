@@ -70,7 +70,7 @@ export function PathwaysPage() {
             return (
               <article key={pathway.id} className="learn-card space-y-3">
                 <div className="space-y-2">
-                  <p className="text-sm font-semibold text-teal-800">{phase.name} · {pathway.steps.length} steps</p>
+                  <p className="text-sm font-semibold text-teal-800">{phase.gradeRange} · {pathway.steps.length} steps</p>
                   <h3 className="text-xl font-bold">
                     <Link to={`/pathways/${pathway.id}`} className="inline-flex items-center gap-2 hover:text-teal-800 hover:underline">
                       {pathway.title} <ArrowRight size={18} aria-hidden="true" />
