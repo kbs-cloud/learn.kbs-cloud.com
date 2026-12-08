@@ -450,6 +450,9 @@ function WordSearchStudio({ initialPackId, linked }: { initialPackId: string; li
             {' '}<strong>{puzzle.unplacedWords.join(', ')}</strong>
           </p>
         )}
+        {mode === 'custom' && puzzle.placedWords.length === 0 && puzzle.unplacedWords.length === 0 && (
+          <p role="status" className="text-sm text-slate-700">Add a word to build a word search.</p>
+        )}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
           <div className="flex flex-wrap items-center gap-3">
             <button
@@ -474,7 +477,8 @@ function WordSearchStudio({ initialPackId, linked }: { initialPackId: string; li
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-2 rounded-xl bg-rose-800 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-rose-900"
+            disabled={puzzle.placedWords.length === 0}
+            className="inline-flex items-center gap-2 rounded-xl bg-rose-800 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-rose-900 disabled:opacity-50"
           >
             <Printer className="h-4 w-4" />
             Print Worksheet

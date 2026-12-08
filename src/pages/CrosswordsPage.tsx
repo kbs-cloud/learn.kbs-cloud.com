@@ -458,7 +458,8 @@ function CrosswordsStudio({ initialPackId, linked }: { initialPackId: string; li
             <button
               type="button"
               onClick={handleCheckAnswers}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-teal-800 px-3.5 py-2 text-sm font-semibold text-white hover:bg-teal-900"
+              disabled={crossword.rows === 0}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-teal-800 px-3.5 py-2 text-sm font-semibold text-white hover:bg-teal-900 disabled:opacity-50"
             >
               <CheckCircle2 className="h-4 w-4" />
               Check Answers
@@ -498,7 +499,8 @@ function CrosswordsStudio({ initialPackId, linked }: { initialPackId: string; li
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-2 rounded-xl bg-rose-800 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-rose-900"
+              disabled={crossword.rows === 0}
+              className="inline-flex items-center gap-2 rounded-xl bg-rose-800 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-rose-900 disabled:opacity-50"
             >
               <Printer className="h-4 w-4" />
               Print Crossword
