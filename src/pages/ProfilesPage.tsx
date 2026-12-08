@@ -1,14 +1,13 @@
-import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
 import { Link } from 'react-router-dom';
 import { BookOpen, Check, Cloud, LockKeyhole, UsersRound } from 'lucide-react';
 import { MyNextActivity } from '../components/pathways/MyNextActivity';
-import { ACTIVITIES } from '../data/activityCatalog';
+import { getActivities } from '../data/activityCatalog';
 import { createProfile, importProfile, lock, logout, notice, refresh, renameProfile, report,
   isPreferredLearner, rememberLearner, selectProfile, setPin, share, storageLabel, useAccount } from '../profiles/account';
 import { usePracticeSets } from '../profiles/practiceSets';
 import { device, edit, getAssignedPracticeSets, type Grant, type Profile, type Workspace } from '../profiles/storage';
 
-const activities = new Map(ACTIVITIES.map(activity => [activity.completionId ?? activity.id, activity.title]));
 const field = (form: FormData, key: string) => String(form.get(key) || '');
 
 function ActionForm({ action, children, className = '', onError = report }: {
@@ -78,7 +77,8 @@ function ProfileDetail({ p, pinned, cloud, headingRef }: {
   p: Profile; pinned: boolean; cloud: boolean; headingRef: Ref<HTMLHeadingElement>;
 }) {
   const { sets } = usePracticeSets();
-  const practiceTitles = new Map([...getAssignedPracticeSets(p), ...sets].map(set => ['spelling-' + set.id, set.title]));
+  const activities = useMemo(() => new Map(getActivities([...getAssignedPracticeSets(p), ...sets])
+    .map(activity => [activity.completionId ?? activity.id, activity])), [p, sets]);
   return <section className="learn-card space-y-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div><div className="text-sm font-semibold text-teal-700">Selected learner</div>
@@ -100,8 +100,15 @@ function ProfileDetail({ p, pinned, cloud, headingRef }: {
     {(['Completed activities','Favorites'] as const).map((title,i) => {
       const ids = i ? p.favoriteIds : p.completedIds;
       return <details key={title} open={!i || undefined}><summary>{title} ({ids.length})</summary>
-        {ids.length ? <ul className="my-2 list-disc space-y-1 pl-5">{ids.map(id =>
-          <li key={id}>{activities.get(id) || practiceTitles.get(id) || id}</li>)}</ul> : <p>{i ? 'Favorite books will appear here.' : 'Finished books, puzzles, and practice packs will appear here.'}</p>}
+        {ids.length ? <ul className="my-2 list-disc space-y-1 pl-5">
+          {ids.map(id => {
+            const activity = activities.get(id);
+            return <li key={id} className="break-words">{activity ? (
+              <Link to={activity.href} state={{ fromLearnerProfile: p.id }}
+                className="font-medium text-teal-800 underline underline-offset-4">{activity.title}</Link>
+            ) : id}</li>;
+          })}
+        </ul> : <p>{i ? 'Favorite books will appear here.' : 'Finished books, puzzles, and practice packs will appear here.'}</p>}
       </details>;
     })}
     {p.role === 'owner' && <details><summary>Learner name</summary>

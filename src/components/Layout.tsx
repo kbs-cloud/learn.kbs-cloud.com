@@ -69,6 +69,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const learner = data?.profiles.find(p => p.id === active);
   const returnPathway = learner?.pathways?.find(pathway => pathway.id === state?.customPathwayId);
   const returnToFinder = activityFinderReturn(state);
+  const returnToLearner = learner && state?.fromLearnerProfile === learner.id;
   const mobileOpen = openMenu === 'mobile';
   const resourcesOpen = openMenu === 'resources';
   const resourceActive = resourceLinks.some(({ to }) => pathname === to || pathname.startsWith(to + '/'));
@@ -164,6 +165,11 @@ export function Layout({ children }: { children: ReactNode }) {
         {returnToFinder && (
           <Link to={returnToFinder} className="no-print mb-4 inline-flex items-center gap-2 text-sm font-semibold text-teal-800 underline underline-offset-4">
             <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" /> Back to activity results
+          </Link>
+        )}
+        {returnToLearner && (
+          <Link to="/profiles" className="no-print mb-4 inline-flex items-center gap-2 text-sm font-semibold text-teal-800 underline underline-offset-4">
+            <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" /> Back to learner profile
           </Link>
         )}
         {children}
