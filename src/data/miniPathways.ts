@@ -1,4 +1,5 @@
 import type { Book, PhaseId } from '../types/curriculum';
+import { MINI_PATHWAY_IDS } from '../types/pathways';
 import { BOOKS } from './books';
 import { FLASHCARD_DECKS, type FlashcardDeck } from './flashcards';
 
@@ -38,7 +39,7 @@ function findResource<T extends { id: string }>(resources: T[], id: string): T {
 
 export const MINI_PATHWAYS: MiniPathway[] = [
   {
-    id: 'cvc-words',
+    id: MINI_PATHWAY_IDS.cvcWords,
     title: 'CVC Words',
     phase: 2,
     goal: 'Hear, write, and blend the three sounds in consonant-vowel-consonant words like cat, log, and sun.',
@@ -64,7 +65,7 @@ export const MINI_PATHWAYS: MiniPathway[] = [
     ],
   },
   {
-    id: 'read-like-a-scientist',
+    id: MINI_PATHWAY_IDS.readLikeAScientist,
     title: 'Read Like a Scientist',
     phase: 3,
     goal: 'Find evidence in a science book, then make an observation and use it to explain what happened.',
@@ -90,7 +91,7 @@ export const MINI_PATHWAYS: MiniPathway[] = [
     ],
   },
   {
-    id: 'fractions-in-the-kitchen',
+    id: MINI_PATHWAY_IDS.fractionsInTheKitchen,
     title: 'Fractions in the Kitchen',
     phase: 4,
     goal: 'Name equal parts of a whole, then use fraction models to find and explain equivalent fractions.',

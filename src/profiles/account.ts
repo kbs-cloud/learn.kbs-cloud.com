@@ -1,7 +1,7 @@
 import { apply, device, edit, forgetSynced, pinHash, record, temporary,
   type Change, type CustomPathway, type Grant, type Mark, type Workspace } from './storage';
 import { readPathway } from '../../server/pathwayData';
-import { MINI_PATHWAYS } from '../data/miniPathways';
+import { MINI_PATHWAY_IDS } from '../types/pathways';
 import { useSyncExternalStore } from 'react';
 
 const remembered = 'kbs.learn.account';
@@ -266,7 +266,7 @@ export async function removePathway(pathwayId: string) {
 export async function setActivePathway(pathwayId: string | null) {
   await managePathways((data, key, active) => {
     const profile = data.profiles.find(p => p.id === active);
-    if (pathwayId !== null && !MINI_PATHWAYS.some(plan => plan.id === pathwayId) &&
+    if (pathwayId !== null && !Object.values(MINI_PATHWAY_IDS).some(id => id === pathwayId) &&
         !profile?.pathways?.some(plan => plan.id === pathwayId)) {
       throw new Error('This pathway is no longer available for the selected learner.');
     }

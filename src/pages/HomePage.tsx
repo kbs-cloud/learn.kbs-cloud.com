@@ -1,10 +1,12 @@
-import { useEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowRight, BookOpen, GraduationCap, LogIn, Printer, Search, UsersRound } from 'lucide-react';
-import { MyNextActivity } from '../components/pathways/MyNextActivity';
 import { PHASES } from '../data/phases';
 import { useAccount } from '../profiles/account';
 import { device } from '../profiles/storage';
+
+const MyNextActivity = lazy(() => import('../components/pathways/MyNextActivity')
+  .then(module => ({ default: module.MyNextActivity })));
 
 const startingPoints = [
   { to: '/?start=home', mode: 'home', icon: BookOpen, title: 'Find materials for my child', description: 'Choose a grade range and a subject.', color: 'bg-rose-100 text-rose-800' },
@@ -84,11 +86,16 @@ function StartingPointForm({ tutoring }: { tutoring: boolean }) {
 export function HomePage() {
   const [params] = useSearchParams();
   const start = params.get('start');
-  const { key } = useAccount();
+  const { key, data, active } = useAccount();
   const signedIn = key !== device;
+  const activePathway = data?.profiles.find(profile => profile.id === active)?.activePathwayId;
   return (
     <div className="space-y-5">
-      <MyNextActivity />
+      {activePathway && (
+        <Suspense fallback={<p role="status" className="learn-card text-sm text-slate-600">Loading next activity…</p>}>
+          <MyNextActivity />
+        </Suspense>
+      )}
       <section aria-labelledby="welcome-heading" className="rounded-3xl border border-amber-200 bg-linear-to-br from-amber-50 via-white to-teal-50 p-4 sm:p-8 lg:p-10">
         <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
           <div className="max-w-2xl">
