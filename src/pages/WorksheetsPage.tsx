@@ -43,19 +43,22 @@ const topicWorksheets = {
 
 function HandwritingLine({
   modelText,
-  traceCount = 5,
+  traceCount,
+  traceOnly,
 }: {
   modelText: string;
-  traceCount?: number;
+  traceCount: number;
+  traceOnly?: boolean;
 }) {
+  const textSize = modelText.length > 16 ? 'text-2xl' : 'text-2xl sm:text-4xl print:text-4xl';
   return (
     <div className="my-3 overflow-x-auto print:overflow-visible">
       <div className="relative h-16 w-max min-w-full select-none">
         <div className="absolute inset-x-0 top-1 border-t-2 border-slate-700" />
         <div className="absolute inset-x-0 top-1/2 -translate-y-px border-t border-dashed border-sky-500" />
         <div className="absolute inset-x-0 bottom-1 border-b-2 border-slate-700" />
-        <div className="relative flex h-full items-center gap-3 whitespace-nowrap px-2 font-sans text-2xl font-semibold tracking-wider sm:gap-6 sm:px-3 sm:text-4xl print:gap-6 print:px-3 print:text-4xl">
-          <span className="text-slate-800">{modelText}</span>
+        <div className={`relative flex h-full items-center gap-3 whitespace-nowrap px-2 font-sans font-semibold tracking-wider sm:gap-6 sm:px-3 print:gap-6 print:px-3 ${textSize}`}>
+          {!traceOnly && modelText && <span className="text-slate-800">{modelText}</span>}
           {Array.from({ length: traceCount }).map((_, idx) => (
             <span key={idx} className="text-slate-300">
               {modelText}
@@ -242,7 +245,7 @@ function WorksheetsStudio({ initialTab, initialPhase, initialDeckId, initialMath
     [selectedDeckId],
   );
 
-  const handwritingRows = useMemo(() => {
+  const handwritingRows = useMemo<Array<{ model: string; traceCount: number; traceOnly?: boolean }>>(() => {
     if (hwMode === 'single') {
       const pair = `${selectedLetter} ${selectedLetter.toLowerCase()}`;
       return [
@@ -266,10 +269,11 @@ function WorksheetsStudio({ initialTab, initialPhase, initialDeckId, initialMath
       }));
     }
     const clean = customText.trim() || 'Hello';
-    return Array.from({ length: 5 }, () => ({
-      model: clean,
-      traceCount: clean.length > 8 ? 2 : 3,
-    }));
+    return [
+      { model: clean, traceCount: 0 },
+      ...Array.from({ length: 3 }, () => ({ model: clean, traceCount: 1, traceOnly: true })),
+      { model: '', traceCount: 0 },
+    ];
   }, [hwMode, selectedLetter, customText]);
 
   const handlePrint = () => {
@@ -658,7 +662,7 @@ function WorksheetsStudio({ initialTab, initialPhase, initialDeckId, initialMath
                     ? 'Vowel Tracing Practice (A, E, I, O, U)'
                     : hwMode === 'all-az'
                       ? 'Alphabet Tracing A–Z'
-                      : `Name & Word Tracing: ${customText || 'Practice'}`
+                      : 'Name & Word Tracing'
               }
               subtitle="Trace the gray letters carefully, then write your own on the line."
             />
@@ -668,6 +672,7 @@ function WorksheetsStudio({ initialTab, initialPhase, initialDeckId, initialMath
                   key={`${row.model}-${idx}`}
                   modelText={row.model}
                   traceCount={row.traceCount}
+                  traceOnly={row.traceOnly}
                 />
               ))}
             </div>
