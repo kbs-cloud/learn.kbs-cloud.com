@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useLocation, useNavigationType, useSearchParams } from 'react-router-dom';
 import type { ActivityResource } from '../data/activityCatalog';
 import { PHASES, PHASE_MAP } from '../data/phases';
@@ -32,6 +32,7 @@ export function ActivityFinder({
   selectedIds?: readonly string[];
   selectionDisabled?: boolean;
 }) {
+  const finderId = useId();
   const [urlParams, setUrlParams] = useSearchParams();
   const { key: locationKey } = useLocation();
   const navigationType = useNavigationType();
@@ -130,31 +131,31 @@ export function ActivityFinder({
   return (
     <div className="space-y-4">
       <div className={onSelect ? 'grid gap-3 sm:grid-cols-2' : 'grid gap-3 sm:grid-cols-2 lg:grid-cols-3'}>
-        <label className="text-sm font-semibold text-slate-800">
-          Search activities
-          <input ref={searchInput} type="search" className={field} value={query} placeholder="Title, topic, or skill"
+        <div className="text-sm font-semibold text-slate-800">
+          <label htmlFor={`${finderId}-search`}>Search activities</label>
+          <input id={`${finderId}-search`} ref={searchInput} type="search" className={field} value={query} placeholder="Title, topic, or skill"
             onChange={(event) => setFilter('q', event.target.value)} />
-        </label>
-        <label className="text-sm font-semibold text-slate-800">
-          Grade range
-          <select ref={gradeInput} className={field} value={phase}
+        </div>
+        <div className="text-sm font-semibold text-slate-800">
+          <label htmlFor={`${finderId}-grade`}>Grade range</label>
+          <select id={`${finderId}-grade`} ref={gradeInput} className={field} value={phase}
             onChange={(event) => setFilter('phase', event.target.value)}>
             <option value="">All grades</option>
             {PHASES.map((entry) => <option value={entry.id} key={entry.id}>{entry.gradeRange} · {entry.name}</option>)}
           </select>
-        </label>
-        <label className="text-sm font-semibold text-slate-800">
-          Skill
-          <select className={field} value={skill}
+        </div>
+        <div className="text-sm font-semibold text-slate-800">
+          <label htmlFor={`${finderId}-skill`}>Skill</label>
+          <select id={`${finderId}-skill`} className={field} value={skill}
             onChange={(event) => setFilter('skill', event.target.value)}>
             <option value="">All skills</option>
             {skills.map((name) => <option key={name}>{name}</option>)}
           </select>
-        </label>
+        </div>
       </div>
       {mathShortcuts.length > 0 && (
-        <div role="group" aria-labelledby="math-skill-choices" className="flex flex-wrap items-center gap-2">
-          <p id="math-skill-choices" className="text-sm font-semibold text-slate-800">Practice a math skill</p>
+        <div role="group" aria-labelledby={`${finderId}-math-skills`} className="flex flex-wrap items-center gap-2">
+          <p id={`${finderId}-math-skills`} className="text-sm font-semibold text-slate-800">Practice a math skill</p>
           {['Math & Logic', ...mathShortcuts].map(topic => (
             <button type="button" key={topic} aria-pressed={skill === topic}
               onClick={() => setFilter('skill', topic)}
@@ -172,13 +173,13 @@ export function ActivityFinder({
           More filters{moreCount > 0 && ` (${moreCount} active)`}
         </summary>
         <div className="mt-2 grid items-end gap-3 sm:grid-cols-2">
-          <label className="text-sm font-semibold text-slate-800">
-            Activity type
-            <select className={field} value={kind} onChange={event => setFilter('kind', event.target.value)}>
+          <div className="text-sm font-semibold text-slate-800">
+            <label htmlFor={`${finderId}-type`}>Activity type</label>
+            <select id={`${finderId}-type`} className={field} value={kind} onChange={event => setFilter('kind', event.target.value)}>
               <option value="">All types</option>
               {Object.entries(kinds).map(([value, name]) => <option value={value} key={value}>{name}</option>)}
             </select>
-          </label>
+          </div>
           <label className="flex items-center gap-2 py-2 text-sm font-semibold text-slate-800">
             <input type="checkbox" className="h-4 w-4" checked={printable}
               onChange={event => setFilter('print', event.target.checked ? '1' : '')} />
@@ -221,17 +222,19 @@ export function ActivityFinder({
       <ul ref={resultList} className="grid gap-2 sm:grid-cols-2">
         {results.slice(0, limit).map(activity => {
           const added = selectedIds.includes(activity.id);
+          const descriptionId = `${finderId}-${activity.id}`;
           return (
             <li key={activity.id} tabIndex={-1}
               className="flex scroll-mt-24 items-start justify-between gap-3 rounded-xl border border-slate-200 p-3">
               <div className="min-w-0">
                 {onSelect ? <p className="break-words font-semibold text-slate-900">{activity.title}</p> : (
                   <Link to={activity.href} state={rememberFilters ? { activityFinderSearch: resultSearch ? `?${resultSearch}` : '' } : undefined}
+                    aria-describedby={descriptionId}
                     className="break-words font-semibold text-teal-900 underline decoration-teal-500/50 underline-offset-2 hover:decoration-teal-700">
                     {activity.title}
                   </Link>
                 )}
-                <p className="text-xs text-slate-600">
+                <p id={descriptionId} className="text-xs text-slate-600">
                   {kinds[activity.kind]}{activity.phase && ` · ${PHASE_MAP[activity.phase].gradeRange}`}{activity.printable ? ' · Printable' : ' · On-screen'}
                 </p>
               </div>
@@ -239,6 +242,7 @@ export function ActivityFinder({
                 <button type="button"
                   className={`learn-primary ${added ? 'cursor-default text-teal-800' : ''}`}
                   aria-label={`${added ? 'Added' : 'Add'} ${activity.title}`}
+                  aria-describedby={descriptionId}
                   aria-disabled={added || undefined} disabled={selectionDisabled}
                   onClick={() => { if (!added) onSelect(activity); }}>
                   {added ? 'Added' : 'Add'}
