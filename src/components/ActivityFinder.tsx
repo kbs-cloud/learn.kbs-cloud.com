@@ -93,7 +93,10 @@ export function ActivityFinder({
   }
   const skills = [...new Set(activities.flatMap((activity) => activity.skills))].sort((a, b) => a.localeCompare(b));
   const textMatches = activities.filter((activity) => {
-    const text = [activity.title, kinds[activity.kind], kindQueries[activity.kind], ...activity.skills, activity.searchText].join(' ').toLowerCase();
+    const text = [
+      activity.title, kinds[activity.kind], kindQueries[activity.kind], ...activity.skills, activity.searchText,
+      activity.printable ? 'printable' : '',
+    ].join(' ').toLowerCase();
     return searchGrade.tokens.every(word => text.includes(word));
   });
   const matchingActivities = textMatches.filter(activity => (!kind || activity.kind === kind) && (!printable || activity.printable));

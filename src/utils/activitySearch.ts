@@ -17,6 +17,7 @@ export function parseActivitySearch(query: string) {
   const withoutGrade = match && phase
     ? query.replace(gradePhrase, ' ').trim().split(/\s+/).filter(word => !connectingWords.has(word.toLowerCase())).join(' ')
     : query.trim();
-  const tokens = withoutGrade.toLowerCase().split(/\s+/).filter(Boolean);
+  const tokens = withoutGrade.toLowerCase().replace(/\b(?:times|multiplication)[\s-]+tables?\b/g, 'multiplication')
+    .split(/\s+/).filter(Boolean);
   return { phase, withoutGrade, tokens };
 }
