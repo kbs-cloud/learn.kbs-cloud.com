@@ -26,9 +26,19 @@ const field = 'mt-1 block w-full rounded-xl border border-slate-300 bg-white px-
 
 function StartingPointForm({ tutoring }: { tutoring: boolean }) {
   const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
   const heading = useRef<HTMLHeadingElement>(null);
+  const phase = PHASES.find(({ id }) => String(id) === params.get('phase'))?.id ?? '';
+  const skill = subjects.find(subject => subject.skill === params.get('skill'))?.skill ?? '';
 
   useEffect(() => { heading.current?.focus(); }, [tutoring]);
+
+  function updateChoice(name: 'phase' | 'skill', value: string) {
+    const next = new URLSearchParams(params);
+    if (value) next.set(name, value);
+    else next.delete(name);
+    setParams(next, { replace: true, preventScrollReset: true });
+  }
 
   return (
     <section className="rounded-2xl border border-teal-200 bg-teal-50 p-4 sm:p-6" aria-labelledby="start-heading">
@@ -50,14 +60,14 @@ function StartingPointForm({ tutoring }: { tutoring: boolean }) {
       }}>
         <label className="text-sm font-semibold text-slate-800">
           {tutoring ? 'Practice level' : 'Grade range'}
-          <select name="phase" className={field}>
+          <select name="phase" className={field} value={phase} onChange={event => updateChoice('phase', event.target.value)}>
             <option value="">Any grade</option>
             {PHASES.map(({ id, gradeRange }) => <option key={id} value={id}>{gradeRange}</option>)}
           </select>
         </label>
         <label className="text-sm font-semibold text-slate-800">
           Subject
-          <select name="skill" className={field}>
+          <select name="skill" className={field} value={skill} onChange={event => updateChoice('skill', event.target.value)}>
             <option value="">Any subject</option>
             {subjects.map(({ name, skill }) => <option key={skill} value={skill}>{name}</option>)}
           </select>
@@ -96,9 +106,12 @@ export function HomePage() {
         <ul className="mt-6 grid gap-2.5 sm:grid-cols-2 sm:gap-4">
           {startingPoints.map(({ to, icon: Icon, title, description, color, ...choice }) => {
             const current = 'mode' in choice && start === choice.mode;
+            const welcomeParams = new URLSearchParams(params);
+            if ('mode' in choice) welcomeParams.set('start', choice.mode);
             return (
               <li key={to}>
-                <Link to={to} aria-current={current ? 'true' : undefined}
+                <Link to={'mode' in choice ? { pathname: '/', search: welcomeParams.toString() } : to}
+                  aria-current={current ? 'true' : undefined}
                   className={['group flex h-full min-h-19 items-center gap-3 rounded-2xl border bg-white p-3 text-slate-900 shadow-sm hover:border-teal-700 sm:p-4',
                     current ? 'border-teal-700 ring-1 ring-teal-700' : 'border-slate-200'].join(' ')}>
                   <span className={'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ' + color}>
