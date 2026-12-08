@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react';
-import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigationType, useSearchParams } from 'react-router-dom';
 import type { ActivityResource } from '../data/activityCatalog';
 import { PHASES, PHASE_MAP } from '../data/phases';
 import { parseActivitySearch } from '../utils/activitySearch';
@@ -32,10 +32,12 @@ export function ActivityFinder({
   selectionDisabled?: boolean;
 }) {
   const [urlParams, setUrlParams] = useSearchParams();
-  const { search } = useLocation();
+  const { key: locationKey } = useLocation();
+  const navigationType = useNavigationType();
   const [localParams, setLocalParams] = useState(() => new URLSearchParams());
   const params = rememberFilters ? urlParams : localParams;
-  const query = params.get('q') ?? '';
+  const urlQuery = urlParams.get('q') ?? '';
+  const [query, setQuery] = useState(rememberFilters ? urlQuery : '');
   const explicitPhase = params.get('phase') ?? '';
   const searchGrade = parseActivitySearch(query);
   const phase = explicitPhase || (searchGrade.phase ? String(searchGrade.phase) : '');
@@ -48,6 +50,14 @@ export function ActivityFinder({
   const limit = Math.max(pageSize, Number(params.get('limit')) || pageSize);
   const hasFilters = Boolean(query || phase || skill || kind || printable);
   const moreCount = Number(Boolean(kind)) + Number(printable);
+  const currentFilters = new URLSearchParams(params);
+  if (query) currentFilters.set('q', query);
+  else currentFilters.delete('q');
+  const resultSearch = currentFilters.toString();
+
+  useEffect(() => {
+    if (rememberFilters && navigationType !== 'REPLACE') setQuery(urlQuery);
+  }, [locationKey, navigationType, rememberFilters, urlQuery]);
 
   function saveFilters(updated: URLSearchParams) {
     if (rememberFilters) setUrlParams(updated, { replace: true, preventScrollReset: true });
@@ -55,7 +65,7 @@ export function ActivityFinder({
   }
 
   function setFilter(name: string, value: string) {
-    const updated = new URLSearchParams(params);
+    const updated = new URLSearchParams(currentFilters);
     if (name !== 'limit') updated.delete('limit');
     if (name === 'phase' && searchGrade.phase) {
       if (searchGrade.withoutGrade) updated.set('q', searchGrade.withoutGrade);
@@ -63,12 +73,14 @@ export function ActivityFinder({
     }
     if (value) updated.set(name, value);
     else updated.delete(name);
+    setQuery(updated.get('q') ?? '');
     saveFilters(updated);
   }
 
   function clearFilters() {
     const updated = new URLSearchParams(params);
     for (const name of ['q', 'phase', 'skill', 'kind', 'print', 'limit']) updated.delete(name);
+    setQuery('');
     saveFilters(updated);
     searchInput.current?.focus();
   }
@@ -162,7 +174,7 @@ export function ActivityFinder({
             <li key={activity.id} className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 p-3">
               <div className="min-w-0">
                 {onSelect ? <p className="break-words font-semibold text-slate-900">{activity.title}</p> : (
-                  <Link to={activity.href} state={rememberFilters ? { activityFinderSearch: search } : undefined}
+                  <Link to={activity.href} state={rememberFilters ? { activityFinderSearch: resultSearch ? `?${resultSearch}` : '' } : undefined}
                     className="break-words font-semibold text-teal-900 underline decoration-teal-500/50 underline-offset-2 hover:decoration-teal-700">
                     {activity.title}
                   </Link>
