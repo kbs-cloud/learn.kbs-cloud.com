@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Printer } from 'lucide-react';
 import { getPathwayStep, type MiniPathway } from '../../data/miniPathways';
 import { KitchenFractionAnswerKey } from './KitchenFractions';
@@ -5,11 +6,24 @@ import { PathwayWorksheet } from './PathwayWorksheet';
 import { PrintableSheetHeader } from './PrintableSheetHeader';
 
 export function FractionsLearningPacket({ pathway }: { pathway: MiniPathway }) {
+  const [includeAnswerKey, setIncludeAnswerKey] = useState(true);
+
   return (
     <>
-      <button type="button" className="learn-primary no-print" onClick={() => window.print()}>
-        <Printer size={16} aria-hidden="true" /> Print learning packet
-      </button>
+      <div className="no-print flex flex-wrap items-center gap-3">
+        <button type="button" className="learn-primary" onClick={() => window.print()}>
+          <Printer size={16} aria-hidden="true" /> Print learning packet
+        </button>
+        <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-700">
+          <input
+            type="checkbox"
+            checked={includeAnswerKey}
+            onChange={event => setIncludeAnswerKey(event.target.checked)}
+            className="h-4 w-4 rounded border-slate-300 text-slate-900"
+          />
+          Include answer key when printing
+        </label>
+      </div>
       <div className="print-only hidden">
         <section className="space-y-4">
           <PrintableSheetHeader title={pathway.title} subtitle="Learning packet" />
@@ -48,12 +62,14 @@ export function FractionsLearningPacket({ pathway }: { pathway: MiniPathway }) {
             <PathwayWorksheet id={step.worksheet} pathway={pathway.title} />
           </div>
         ))}
-        <section className="print-page-break space-y-4">
-          <PrintableSheetHeader title="Answer key" subtitle={pathway.title} />
-          <p><strong>Read aloud.</strong> Four eighths cover the same amount as one half.</p>
-          <p><strong>Fraction strips.</strong> 1/2 = 2/4 = 4/8, and 1/3 = 2/6.</p>
-          <KitchenFractionAnswerKey />
-        </section>
+        {includeAnswerKey && (
+          <section className="print-page-break space-y-4">
+            <PrintableSheetHeader title="Answer key" subtitle={pathway.title} />
+            <p><strong>Read aloud.</strong> Four eighths cover the same amount as one half.</p>
+            <p><strong>Fraction strips.</strong> 1/2 = 2/4 = 4/8, and 1/3 = 2/6.</p>
+            <KitchenFractionAnswerKey />
+          </section>
+        )}
       </div>
     </>
   );
