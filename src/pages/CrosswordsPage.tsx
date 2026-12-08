@@ -54,6 +54,7 @@ function CrosswordsStudio({ initialPackId, linked }: { initialPackId: string; li
   const [checkedStatus, setCheckedStatus] = useState<
     Record<string, 'correct' | 'wrong'>
   >({});
+  const [checkMessage, setCheckMessage] = useState('');
   const [includeAnswerKey, setIncludeAnswerKey] = useState(true);
 
   const { markComplete, isCompleted } = useProgress();
@@ -87,10 +88,13 @@ function CrosswordsStudio({ initialPackId, linked }: { initialPackId: string; li
     () => generateCrossword(activeConfig.entries),
     [activeConfig.entries],
   );
+  const firstRow = crossword.grid.findIndex(row => row.some(Boolean));
+  const firstColumn = crossword.grid[firstRow]?.findIndex(Boolean) ?? -1;
 
   function resetBoard() {
     setInputs({});
     setCheckedStatus({});
+    setCheckMessage('');
     setSelectedCell(null);
   }
 
@@ -130,6 +134,7 @@ function CrosswordsStudio({ initialPackId, linked }: { initialPackId: string; li
   function setLetter(r: number, c: number, letter: string) {
     const key = [r, c].join(',');
     setInputs(prev => ({ ...prev, [key]: letter }));
+    setCheckMessage('');
     setCheckedStatus(prev => {
       if (!(key in prev)) return prev;
       const next = { ...prev };
@@ -221,6 +226,10 @@ function CrosswordsStudio({ initialPackId, linked }: { initialPackId: string; li
     }
 
     setCheckedStatus(nextStatus);
+    const entered = Object.keys(nextStatus).length;
+    setCheckMessage(entered
+      ? `${correctLetters} of ${entered} entered ${entered === 1 ? 'letter is' : 'letters are'} correct.`
+      : 'Enter letters before checking your answers.');
 
     if (
       mode === 'curated' &&
@@ -239,6 +248,7 @@ function CrosswordsStudio({ initialPackId, linked }: { initialPackId: string; li
     const key = `${selectedCell.r},${selectedCell.c}`;
     setInputs((prev) => ({ ...prev, [key]: target }));
     setCheckedStatus((prev) => ({ ...prev, [key]: 'correct' }));
+    setCheckMessage('');
   }
 
   const allCorrect = useMemo(() => {
@@ -264,7 +274,7 @@ function CrosswordsStudio({ initialPackId, linked }: { initialPackId: string; li
         <h1 className="font-display text-3xl font-bold text-slate-900">
           {focused ? activeConfig.title : 'Crossword Puzzles'}
         </h1>
-        <p className="mt-1 text-slate-600">Choose a tile, then type to fill the word.</p>
+        <p className="mt-1 text-slate-600">Choose a tile, then type to fill the word. Use arrow keys to move.</p>
       </div>
 
       <div className="no-print rounded-2xl border border-amber-200/80 bg-white p-4 sm:p-5 shadow-sm space-y-4">
@@ -379,6 +389,7 @@ function CrosswordsStudio({ initialPackId, linked }: { initialPackId: string; li
                               i === idx ? { ...item, word: val } : item,
                             ),
                           );
+                          resetBoard();
                         }}
                         className="w-36 rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm font-mono uppercase"
                       />
@@ -398,11 +409,10 @@ function CrosswordsStudio({ initialPackId, linked }: { initialPackId: string; li
                       />
                       <button
                         type="button"
-                        onClick={() =>
-                          setCustomEntries((prev) =>
-                            prev.filter((_, i) => i !== idx),
-                          )
-                        }
+                        onClick={() => {
+                          setCustomEntries(prev => prev.filter((_, i) => i !== idx));
+                          resetBoard();
+                        }}
                         className="p-1.5 text-slate-400 hover:text-rose-600"
                         aria-label="Remove word"
                       >
@@ -468,10 +478,11 @@ function CrosswordsStudio({ initialPackId, linked }: { initialPackId: string; li
             </button>
           </div>
         </div>
+        <p role="status" className="text-sm font-semibold text-slate-700">{!allCorrect && checkMessage}</p>
       </div>
 
       {allCorrect && (
-        <div className="no-print flex items-center gap-2.5 rounded-2xl border border-emerald-300 bg-emerald-50 p-4 text-emerald-900">
+        <div role="status" className="no-print flex items-center gap-2.5 rounded-2xl border border-emerald-300 bg-emerald-50 p-4 text-emerald-900">
           <Sparkles className="h-5 w-5 text-emerald-600 shrink-0" />
           <div className="font-display font-bold">
             Crossword complete! Every letter is correct!
@@ -509,6 +520,8 @@ function CrosswordsStudio({ initialPackId, linked }: { initialPackId: string; li
           <div className="flex overflow-x-auto">
             <div
               className="mx-auto inline-grid shrink-0 gap-0.5 rounded-lg bg-slate-900 p-1"
+              role="group"
+              aria-label="Crossword grid"
               style={{
                 gridTemplateColumns: `repeat(${crossword.cols}, minmax(0, 1fr))`,
               }}
@@ -528,6 +541,7 @@ function CrosswordsStudio({ initialPackId, linked }: { initialPackId: string; li
                   const num = crossword.cellNumbers[r][c];
                   const isSelected =
                     selectedCell?.r === r && selectedCell?.c === c;
+                  const isTabStop = selectedCell ? isSelected : r === firstRow && c === firstColumn;
                   const status = checkedStatus[key];
 
                   return (
@@ -550,6 +564,7 @@ function CrosswordsStudio({ initialPackId, linked }: { initialPackId: string; li
                       )}
                       <input
                         type="text"
+                        tabIndex={isTabStop ? 0 : -1}
                         ref={input => {
                           if (input) cells.current.set(key, input);
                           else cells.current.delete(key);
@@ -569,6 +584,7 @@ function CrosswordsStudio({ initialPackId, linked }: { initialPackId: string; li
                           if (letter || !value) setLetter(r, c, letter);
                         }}
                         aria-label={`Row ${r + 1} Column ${c + 1}`}
+                        aria-description={status && (status === 'correct' ? 'Correct letter' : 'Incorrect letter')}
                         className="h-full w-full bg-transparent text-center font-display text-base font-bold uppercase text-slate-900 focus:outline-none pt-1"
                       />
                     </div>
