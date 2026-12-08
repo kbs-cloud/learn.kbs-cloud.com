@@ -169,7 +169,7 @@ export function Layout({ children }: { children: ReactNode }) {
       <main id="main-content" ref={main} tabIndex={-1} className="flex-1 mx-auto w-full max-w-6xl scroll-mt-24 px-4 py-6 focus:outline-none sm:px-6 sm:py-8">
         {pathname !== '/profiles' && <LearnerBar key={key} />}
         {returnLink && (
-          <Link to={returnLink.to} className="no-print mb-4 inline-flex items-center gap-2 text-sm font-semibold text-teal-800 underline underline-offset-4">
+          <Link to={returnLink.to} state={returnLink.state} className="no-print mb-4 inline-flex items-center gap-2 text-sm font-semibold text-teal-800 underline underline-offset-4">
             <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" /> {returnLink.label}
           </Link>
         )}

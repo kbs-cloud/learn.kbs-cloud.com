@@ -43,7 +43,7 @@ export function ActivityFinder({
 }) {
   const finderId = useId();
   const [urlParams, setUrlParams] = useSearchParams();
-  const { key: locationKey } = useLocation();
+  const { key: locationKey, state } = useLocation();
   const navigationType = useNavigationType();
   const [localParams, setLocalParams] = useState(() => new URLSearchParams());
   const params = rememberFilters ? urlParams : localParams;
@@ -72,6 +72,12 @@ export function ActivityFinder({
   useEffect(() => {
     if (rememberFilters && navigationType !== 'REPLACE') setQuery(urlQuery);
   }, [locationKey, navigationType, rememberFilters, urlQuery]);
+
+  useEffect(() => {
+    if (rememberFilters && typeof state?.focusActivityId === 'string') {
+      document.getElementById(`${finderId}-link-${state.focusActivityId}`)?.focus();
+    }
+  }, [finderId, locationKey, rememberFilters, state]);
 
   useEffect(() => {
     if (firstNewResult.current === null) return;
@@ -240,9 +246,12 @@ export function ActivityFinder({
               className="flex scroll-mt-24 items-start justify-between gap-3 rounded-xl border border-slate-200 p-3">
               <div className="min-w-0">
                 {onSelect ? <p className="break-words font-semibold text-slate-900">{activity.title}</p> : (
-                  <Link to={activity.href} state={rememberFilters ? { activityFinderSearch: resultSearch ? `?${resultSearch}` : '' } : undefined}
+                  <Link id={`${finderId}-link-${activity.id}`} to={activity.href} state={rememberFilters ? {
+                    activityFinderSearch: resultSearch ? `?${resultSearch}` : '',
+                    activityFinderFromId: activity.id,
+                  } : undefined}
                     aria-describedby={descriptionId}
-                    className="break-words font-semibold text-teal-900 underline decoration-teal-500/50 underline-offset-2 hover:decoration-teal-700">
+                    className="scroll-mt-24 break-words font-semibold text-teal-900 underline decoration-teal-500/50 underline-offset-2 hover:decoration-teal-700">
                     {activity.title}
                   </Link>
                 )}

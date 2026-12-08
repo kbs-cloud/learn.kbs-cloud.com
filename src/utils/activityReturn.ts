@@ -11,7 +11,10 @@ export function activityReturn(state: unknown, learner?: Profile) {
   if ('activityFinderSearch' in state) {
     const search = state.activityFinderSearch;
     if (typeof search === 'string' && (!search || search.startsWith('?'))) {
-      return { to: { pathname: '/activities', search }, label: 'Back to activity results' };
+      const fromId = 'activityFinderFromId' in state && typeof state.activityFinderFromId === 'string'
+        ? state.activityFinderFromId
+        : undefined;
+      return { to: { pathname: '/activities', search }, label: 'Back to activity results', state: { focusActivityId: fromId } };
     }
   }
 
