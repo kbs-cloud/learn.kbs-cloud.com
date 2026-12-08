@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { BookOpen, Check, Cloud, LockKeyhole, UsersRound } from 'lucide-react';
+import { AccountMenu } from '../components/AccountMenu';
 import { MyNextActivity } from '../components/pathways/MyNextActivity';
 import { getActivities } from '../data/activityCatalog';
-import { createProfile, importProfile, lock, logout, notice, refresh, renameProfile, report,
+import { createProfile, importProfile, lock, loginWithKBS, notice, refresh, renameProfile, report,
   isPreferredLearner, rememberLearner, selectProfile, setPin, share, storageLabel, useAccount } from '../profiles/account';
 import { usePracticeSets } from '../profiles/practiceSets';
 import { device, edit, getAssignedPracticeSets, type Grant, type Profile, type Workspace } from '../profiles/storage';
@@ -163,9 +164,9 @@ export function ProfilesPage() {
     {!data ? <p role="status">Opening learner profiles…</p> : <section className="learn-card flex flex-wrap items-center justify-between gap-4">
       <div><h2 className="font-bold flex items-center gap-2"><Cloud size={18} />{cloud ? key : 'Learning on this device'}</h2>
         <p>{cloud ? storageLabel() : 'Sign in to sync progress. If someone shared a learner with you, use the email they added.'}</p></div>
-      {cloud ? <div className="flex gap-2"><ActionForm action={refresh}><button>Sync now</button></ActionForm>
-        <ActionForm action={logout}><button>Sign out</button></ActionForm></div>
-        : <a className="learn-primary" href="/api/auth/login">Sign in with KBS Cloud</a>}
+      {cloud ? <div className="flex flex-wrap items-center gap-2"><ActionForm action={refresh}><button>Sync now</button></ActionForm>
+        <AccountMenu email={key} /></div>
+        : <button type="button" className="learn-primary" onClick={() => loginWithKBS()}>Sign in with KBS Cloud</button>}
     </section>}
     {data && <div className="grid items-start gap-5 lg:grid-cols-[minmax(16rem,1fr)_minmax(0,2fr)]">
       <div className="learn-card space-y-4"><h2 className="font-display text-xl font-bold">Your learners</h2>

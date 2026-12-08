@@ -65,14 +65,31 @@ export function accountRoutes(filename: string, origin: string, broker = 'https:
     .get(digest(cookie(req, sessionName)), Date.now())?.email as string | undefined;
 
   router.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
-  router.get('/auth/login', (_req, res) => {
+  router.get('/auth/login', (req, res) => {
     const state = randomBytes(32).toString('base64url');
     db.prepare('DELETE FROM states WHERE expires<=?').run(Date.now());
     db.prepare('DELETE FROM sessions WHERE expires<=?').run(Date.now());
     db.prepare('INSERT INTO states VALUES (?,?)').run(digest(state), Date.now() + 600_000);
     res.cookie(stateName, state, { ...options, maxAge: 600_000 });
     const url = new URL('/api/auth/authorize', broker);
-    url.search = new URLSearchParams({ client_id: 'kbs-learn', redirect_uri: origin + '/api/auth/callback', state }).toString();
+    const params = new URLSearchParams({
+      client_id: 'kbs-learn',
+      redirect_uri: origin + '/api/auth/callback',
+      state,
+    });
+    const prompt = typeof req.query.prompt === 'string' ? req.query.prompt : '';
+    if (prompt === 'select_account' || prompt === 'login' || prompt === 'none') {
+      params.set('prompt', prompt);
+    }
+    const loginHint = typeof req.query.login_hint === 'string' ? req.query.login_hint.trim() : '';
+    if (loginHint && loginHint.length <= 254) {
+      params.set('login_hint', loginHint);
+    }
+    const currentEmail = typeof req.query.current_email === 'string' ? req.query.current_email.trim() : '';
+    if (currentEmail && currentEmail.length <= 254) {
+      params.set('current_email', currentEmail);
+    }
+    url.search = params.toString();
     res.redirect(url.href);
   });
   router.get('/auth/callback', async (req, res) => {
@@ -93,9 +110,12 @@ export function accountRoutes(filename: string, origin: string, broker = 'https:
       const result = await exchange.json();
       const email = result.user?.email?.trim().toLowerCase();
       if (result.success !== true || typeof email !== 'string' || !emailPattern.test(email)) return fail();
+      const existingToken = cookie(req, sessionName);
+      if (existingToken) {
+        db.prepare('DELETE FROM sessions WHERE token=?').run(digest(existingToken));
+      }
       const token = randomBytes(32).toString('base64url');
-      db.prepare('DELETE FROM sessions WHERE token=?').run(digest(cookie(req, sessionName)));
-      db.prepare('INSERT INTO sessions VALUES (?,?,?)').run(digest(token), email, Date.now() + month);
+      db.prepare('INSERT OR REPLACE INTO sessions VALUES (?,?,?)').run(digest(token), email, Date.now() + month);
       res.cookie(sessionName, token, { ...options, maxAge: month }).redirect('/profiles');
     } catch { fail(); }
   });

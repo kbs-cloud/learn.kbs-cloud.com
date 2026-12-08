@@ -131,3 +131,39 @@ test('owners can share pathways with collaborators while each learner keeps sepa
   assert.equal((await share('remove')).status, 200);
   assert.equal(select(await sync(teacher), target), undefined);
 });
+
+test('login forwards multi-account parameters and callback replaces existing session', async () => {
+  const login = await fetch(
+    origin + '/api/auth/login?prompt=select_account&login_hint=teacher@example.test&current_email=parent@example.test',
+    { redirect: 'manual' },
+  );
+  const authorize = new URL(login.headers.get('location'));
+  assert.equal(authorize.searchParams.get('client_id'), 'kbs-learn');
+  assert.equal(authorize.searchParams.get('prompt'), 'select_account');
+  assert.equal(authorize.searchParams.get('login_hint'), 'teacher@example.test');
+  assert.equal(authorize.searchParams.get('current_email'), 'parent@example.test');
+
+  const invalidPrompt = await fetch(origin + '/api/auth/login?prompt=invalid', { redirect: 'manual' });
+  assert.equal(new URL(invalidPrompt.headers.get('location')).searchParams.has('prompt'), false);
+
+  await signIn(parent);
+  const oldSessionCookie = sessions.get(parent);
+  const switchLogin = await fetch(origin + '/api/auth/login?prompt=login', { redirect: 'manual' });
+  const switchAuth = new URL(switchLogin.headers.get('location'));
+  assert.equal(switchAuth.searchParams.get('prompt'), 'login');
+  const callback = new URL(switchAuth.searchParams.get('redirect_uri'));
+  callback.search = new URLSearchParams({ state: switchAuth.searchParams.get('state'), code: teacher });
+  const stateCookie = switchLogin.headers.getSetCookie()[0].split(';')[0];
+  const switchResponse = await fetch(callback, {
+    redirect: 'manual',
+    headers: { cookie: `${oldSessionCookie}; ${stateCookie}` },
+  });
+  assert.equal(switchResponse.headers.get('location'), '/profiles');
+  const newSessionCookie = switchResponse.headers.getSetCookie().at(-1).split(';')[0];
+  assert.notEqual(newSessionCookie, oldSessionCookie);
+
+  const oldStatus = await fetch(origin + '/api/auth/status', { headers: { cookie: oldSessionCookie } });
+  assert.deepEqual(await oldStatus.json(), { email: null });
+  const newStatus = await fetch(origin + '/api/auth/status', { headers: { cookie: newSessionCookie } });
+  assert.deepEqual(await newStatus.json(), { email: teacher });
+});

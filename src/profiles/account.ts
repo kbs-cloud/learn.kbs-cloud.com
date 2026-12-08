@@ -7,6 +7,69 @@ import { useSyncExternalStore } from 'react';
 const remembered = 'kbs.learn.account';
 const selection = 'kbs.learn.selection.';
 const preferred = 'kbs.learn.preferred.';
+const AUTH_SERVER_URL = 'https://auth.kbs-cloud.com';
+const SIGNED_OUT_KEY = 'kbs_sso_signed_out_kbs-learn';
+
+export interface SSOAccount {
+  email: string;
+  displayName: string | null;
+  isGoogleLinked: boolean;
+  hasPassword: boolean;
+  signedIn: boolean;
+}
+
+export interface SSOAccountsResponse {
+  activeEmail: string | null;
+  accounts: SSOAccount[];
+}
+
+export function markLocalSignOut(): void {
+  localSet(SIGNED_OUT_KEY, '1');
+}
+
+export function clearLocalSignOut(): void {
+  try { localStorage.removeItem(SIGNED_OUT_KEY); } catch { /* Storage can be disabled. */ }
+}
+
+export function wasLocallySignedOut(): boolean {
+  return localGet(SIGNED_OUT_KEY) === '1';
+}
+
+export async function fetchSSOAccounts(): Promise<SSOAccountsResponse> {
+  try {
+    const res = await fetch(`${AUTH_SERVER_URL}/api/auth/accounts`, {
+      credentials: 'include',
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) return { activeEmail: null, accounts: [] };
+    const data = await res.json();
+    return {
+      activeEmail: typeof data.activeEmail === 'string' ? data.activeEmail : null,
+      accounts: Array.isArray(data.accounts) ? data.accounts : [],
+    };
+  } catch {
+    return { activeEmail: null, accounts: [] };
+  }
+}
+
+export function loginWithKBS(opts: {
+  prompt?: 'select_account' | 'login' | 'none';
+  loginHint?: string;
+  currentEmail?: string;
+} = {}): void {
+  const effectivePrompt = opts.prompt || (wasLocallySignedOut() ? 'select_account' : undefined);
+  clearLocalSignOut();
+  const qs = new URLSearchParams();
+  if (effectivePrompt) qs.set('prompt', effectivePrompt);
+  if (opts.loginHint) qs.set('login_hint', opts.loginHint);
+  if (opts.currentEmail) qs.set('current_email', opts.currentEmail);
+  const query = qs.toString();
+  window.location.href = query ? `/api/auth/login?${query}` : '/api/auth/login';
+}
+
+export function signOutAllAccounts(redirectUri = `${window.location.origin}/profiles`): void {
+  window.location.href = `${AUTH_SERVER_URL}/api/auth/logout?redirect_uri=${encodeURIComponent(redirectUri)}`;
+}
 function localGet(key: string, tab = false) {
   try { return (tab ? sessionStorage : localStorage).getItem(key); } catch { return null; }
 }
@@ -332,6 +395,7 @@ export async function logout() {
   if (state.key !== key) return;
   if ((await edit(key)).pending.length) throw new Error('Reconnect to sync this device’s pending work before signing out.');
   await post('auth/logout',key);
+  markLocalSignOut();
   localSet(preferred + key,'');
   localSet(selection + key,'',true);
   localSet(remembered,device);
