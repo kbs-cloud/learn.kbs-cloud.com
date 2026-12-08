@@ -244,6 +244,7 @@ export function BookReaderPage() {
   const [pageIndex, setPageIndex] = useState(0);
   const [readerSettings, setReaderSettings] = useState(readReaderSettings);
   const { largeText, dyslexiaMode } = readerSettings;
+  const reviewTextClass = `${largeText ? 'text-lg' : 'text-sm'} ${dyslexiaMode ? 'dyslexia-friendly' : ''}`;
   const [speaking, setSpeaking] = useState(false);
   const narration = useRef<SpeechSynthesisUtterance | null>(null);
   const pageHeading = useRef<HTMLHeadingElement>(null);
@@ -538,7 +539,7 @@ export function BookReaderPage() {
                 </p>
 
                 {currentPage.caption && (
-                  <p className="text-sm italic text-slate-500">
+                  <p className={`italic text-slate-500 ${reviewTextClass}`}>
                     {currentPage.caption}
                   </p>
                 )}
@@ -597,10 +598,10 @@ export function BookReaderPage() {
                   <BookOpen className="h-5 w-5 text-[#E85D4A]" />
                   Vocabulary Words
                 </h3>
-                <dl className="space-y-2.5 text-sm">
+                <dl className={`space-y-2.5 ${reviewTextClass}`}>
                   {book.vocabulary.map((v) => (
                     <div key={v.word}>
-                      <dt className="font-display font-bold text-slate-900">
+                      <dt className={`font-bold text-slate-900 ${dyslexiaMode ? '' : 'font-display'}`}>
                         {v.word}
                       </dt>
                       <dd className="text-slate-600">{v.definition}</dd>
@@ -613,7 +614,7 @@ export function BookReaderPage() {
                 <h3 className="font-display text-lg font-bold text-slate-900">
                   Comprehension Check
                 </h3>
-                <ol className="list-decimal pl-5 space-y-2 text-sm text-slate-700">
+                <ol className={`list-decimal space-y-2 pl-5 text-slate-700 ${reviewTextClass}`}>
                   {book.comprehensionQuestions.map((q, idx) => (
                     <li key={idx}>{q}</li>
                   ))}
@@ -642,6 +643,7 @@ export function BookReaderPage() {
                 type="button"
                 onClick={() => goToPage(idx)}
                 aria-label={`Go to page ${idx + 1}`}
+                aria-current={pageIndex === idx ? 'page' : undefined}
                 className={`h-2.5 rounded-full transition-all ${
                   pageIndex === idx
                     ? 'w-6 bg-[#E85D4A]'
@@ -653,6 +655,7 @@ export function BookReaderPage() {
               type="button"
               onClick={() => goToPage(book.pages.length)}
               aria-label="Go to review page"
+              aria-current={isEndScreen ? 'page' : undefined}
               className={`h-2.5 rounded-full transition-all ${
                 isEndScreen
                   ? 'w-6 bg-[#2A9D8F]'
