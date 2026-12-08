@@ -38,22 +38,19 @@ function HandwritingLine({
   traceCount?: number;
 }) {
   return (
-    <div className="relative my-3 h-16 w-full select-none">
-      {/* Top solid line */}
-      <div className="absolute inset-x-0 top-1 border-t-2 border-slate-700" />
-      {/* Middle dashed line */}
-      <div className="absolute inset-x-0 top-1/2 -translate-y-px border-t border-dashed border-sky-500" />
-      {/* Bottom solid line */}
-      <div className="absolute inset-x-0 bottom-1 border-b-2 border-slate-700" />
-
-      {/* Letters positioned on the primary lines */}
-      <div className="relative flex h-full items-center gap-6 px-3 font-sans text-4xl font-semibold tracking-wider">
-        <span className="text-slate-800">{modelText}</span>
-        {Array.from({ length: traceCount }).map((_, idx) => (
-          <span key={idx} className="text-slate-300">
-            {modelText}
-          </span>
-        ))}
+    <div className="my-3 overflow-x-auto print:overflow-visible">
+      <div className="relative h-16 w-max min-w-full select-none">
+        <div className="absolute inset-x-0 top-1 border-t-2 border-slate-700" />
+        <div className="absolute inset-x-0 top-1/2 -translate-y-px border-t border-dashed border-sky-500" />
+        <div className="absolute inset-x-0 bottom-1 border-b-2 border-slate-700" />
+        <div className="relative flex h-full items-center gap-3 whitespace-nowrap px-2 font-sans text-2xl font-semibold tracking-wider sm:gap-6 sm:px-3 sm:text-4xl print:gap-6 print:px-3 print:text-4xl">
+          <span className="text-slate-800">{modelText}</span>
+          {Array.from({ length: traceCount }).map((_, idx) => (
+            <span key={idx} className="text-slate-300">
+              {modelText}
+            </span>
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -317,7 +314,7 @@ function WorksheetsStudio({ initialTab, initialPhase, initialDeckId }: {
   ];
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
+    <div className="mx-auto max-w-5xl py-4 sm:px-6 sm:py-8 print:p-0">
       {/* Studio Header & Controls (hidden when printing) */}
       <div className="no-print mb-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
@@ -452,7 +449,7 @@ function WorksheetsStudio({ initialTab, initialPhase, initialDeckId }: {
                     value={customText}
                     onChange={(e) => setCustomText(e.target.value)}
                     placeholder="Enter a name or word..."
-                    className="w-64 rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:border-sky-500 focus:outline-none"
+                    className="w-full max-w-64 rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:border-sky-500 focus:outline-none"
                   />
                 </div>
               )}
@@ -461,13 +458,13 @@ function WorksheetsStudio({ initialTab, initialPhase, initialDeckId }: {
 
           {activeTab === 'math' && (
             <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="flex flex-wrap items-center gap-4">
+              <div className="flex min-w-0 flex-wrap items-center gap-4">
                 <div>
                   <label
                     htmlFor="math-phase-select"
                     className="mr-2 text-sm font-semibold text-slate-700"
                   >
-                    Phase:
+                    Grade range
                   </label>
                   <select
                     id="math-phase-select"
@@ -479,7 +476,7 @@ function WorksheetsStudio({ initialTab, initialPhase, initialDeckId }: {
                   >
                     {PHASES.map((p) => (
                       <option key={p.id} value={p.id}>
-                        {p.shortName}: {p.name} ({p.gradeRange})
+                        {p.gradeRange}
                       </option>
                     ))}
                   </select>
