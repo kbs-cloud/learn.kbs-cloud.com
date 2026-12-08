@@ -1,5 +1,5 @@
-import { lazy, Suspense, useEffect, useRef } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef } from 'react';
+import { Link, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom';
 import { ArrowRight, BookOpen, GraduationCap, LogIn, Printer, Search, UsersRound } from 'lucide-react';
 import { PHASES } from '../data/phases';
 import { useAccount } from '../profiles/account';
@@ -86,6 +86,19 @@ function StartingPointForm({ tutoring }: { tutoring: boolean }) {
 export function HomePage() {
   const [params] = useSearchParams();
   const start = params.get('start');
+  const mode = start === 'home' || start === 'tutor' ? start : undefined;
+  const previousMode = useRef<typeof mode>(mode);
+  const guidedLinks = useRef<Partial<Record<'home' | 'tutor', HTMLAnchorElement | null>>>({});
+  const navigationType = useNavigationType();
+
+  useLayoutEffect(() => {
+    const closedMode = previousMode.current;
+    previousMode.current = mode;
+    if (navigationType === 'POP' && closedMode && !mode) {
+      guidedLinks.current[closedMode]?.focus();
+    }
+  }, [mode, navigationType]);
+
   const { key, data, active } = useAccount();
   const signedIn = key !== device;
   const activePathway = data?.profiles.find(profile => profile.id === active)?.activePathwayId;
@@ -113,12 +126,14 @@ export function HomePage() {
 
         <ul className="mt-4 grid gap-2.5 sm:mt-6 sm:grid-cols-2 sm:gap-4">
           {startingPoints.map(({ to, icon: Icon, title, description, color, ...choice }) => {
-            const current = 'mode' in choice && start === choice.mode;
+            const choiceMode = 'mode' in choice ? choice.mode : undefined;
+            const current = choiceMode && mode === choiceMode;
             const welcomeParams = new URLSearchParams(params);
-            if ('mode' in choice) welcomeParams.set('start', choice.mode);
+            if (choiceMode) welcomeParams.set('start', choiceMode);
             return (
               <li key={to}>
-                <Link to={'mode' in choice ? { pathname: '/', search: welcomeParams.toString() } : to}
+                <Link to={choiceMode ? { pathname: '/', search: welcomeParams.toString() } : to}
+                  ref={choiceMode ? link => { guidedLinks.current[choiceMode] = link; } : undefined}
                   aria-current={current ? 'true' : undefined}
                   className={['group flex h-full min-h-16 items-center gap-3 rounded-2xl border bg-white px-3 py-2.5 text-slate-900 shadow-sm hover:border-teal-700 sm:min-h-19 sm:p-4',
                     current ? 'border-teal-700 ring-1 ring-teal-700' : 'border-slate-200'].join(' ')}>
@@ -136,7 +151,7 @@ export function HomePage() {
           })}
         </ul>
       </section>
-      {(start === 'home' || start === 'tutor') && <StartingPointForm tutoring={start === 'tutor'} />}
+      {mode && <StartingPointForm tutoring={mode === 'tutor'} />}
     </div>
   );
 }
