@@ -5,8 +5,12 @@ import App from './App';
 import './index.css';
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
+  const registerOffline = () => {
     void navigator.serviceWorker.register('/sw.js').catch(() => {});
+  };
+  window.addEventListener('load', registerOffline, { once: true });
+  window.addEventListener('online', () => {
+    if (!navigator.serviceWorker.controller) registerOffline();
   });
 }
 
