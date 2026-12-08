@@ -17,7 +17,7 @@ import {
   type PracticeSet,
 } from '../profiles/practiceSets';
 import type { PhaseId } from '../types/curriculum';
-import { activityFinderReturn } from '../utils/activityFinderReturn';
+import { activityReturn } from '../utils/activityReturn';
 
 const inputClass = 'mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm';
 const mainButton = 'rounded-lg bg-teal-800 px-4 py-2 text-sm font-bold text-white hover:bg-teal-900';
@@ -170,7 +170,7 @@ export function PracticeSetsPage() {
 
   return (
     <section className="space-y-4">
-      {!activityFinderReturn(state) && (
+      {!activityReturn(state, learner) && (
         <Link to={savedId ? '/practice-sets' : '/activities'} className="text-sm font-semibold text-teal-800 underline">
           {savedId ? 'Back to practice sets' : 'Back to Activity Finder'}
         </Link>

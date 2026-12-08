@@ -16,7 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import { storageLabel, useAccount } from '../profiles/account';
-import { activityFinderReturn } from '../utils/activityFinderReturn';
+import { activityReturn } from '../utils/activityReturn';
 
 const primaryLinks = [
   { to: '/activities', label: 'Find activities', icon: Search },
@@ -67,9 +67,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const previousPath = useRef(pathname);
   const navigationType = useNavigationType();
   const learner = data?.profiles.find(p => p.id === active);
-  const returnPathway = learner?.pathways?.find(pathway => pathway.id === state?.customPathwayId);
-  const returnToFinder = activityFinderReturn(state);
-  const returnToLearner = learner && state?.fromLearnerProfile === learner.id;
+  const returnLink = activityReturn(state, learner);
   const mobileOpen = openMenu === 'mobile';
   const resourcesOpen = openMenu === 'resources';
   const resourceActive = resourceLinks.some(({ to }) => pathname === to || pathname.startsWith(to + '/'));
@@ -157,19 +155,9 @@ export function Layout({ children }: { children: ReactNode }) {
 
       <main ref={main} tabIndex={-1} className="flex-1 mx-auto w-full max-w-6xl px-4 py-6 focus:outline-none sm:px-6 sm:py-8">
         {pathname !== '/profiles' && <LearnerBar key={key} />}
-        {returnPathway && (
-          <Link to={`/pathways/custom/${returnPathway.id}`} className="no-print mb-4 inline-flex items-center gap-2 text-sm font-semibold text-teal-800 underline underline-offset-4">
-            <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" /> Back to {returnPathway.title}
-          </Link>
-        )}
-        {returnToFinder && (
-          <Link to={returnToFinder} className="no-print mb-4 inline-flex items-center gap-2 text-sm font-semibold text-teal-800 underline underline-offset-4">
-            <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" /> Back to activity results
-          </Link>
-        )}
-        {returnToLearner && (
-          <Link to="/profiles" className="no-print mb-4 inline-flex items-center gap-2 text-sm font-semibold text-teal-800 underline underline-offset-4">
-            <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" /> Back to learner profile
+        {returnLink && (
+          <Link to={returnLink.to} className="no-print mb-4 inline-flex items-center gap-2 text-sm font-semibold text-teal-800 underline underline-offset-4">
+            <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" /> {returnLink.label}
           </Link>
         )}
         {children}

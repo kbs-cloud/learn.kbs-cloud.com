@@ -17,6 +17,8 @@ import { BOOKS } from '../data/books';
 import { MINI_PATHWAYS } from '../data/miniPathways';
 import { PHASE_MAP } from '../data/phases';
 import { useProgress } from '../hooks/useProgress';
+import { useAccount } from '../profiles/account';
+import { activityReturn } from '../utils/activityReturn';
 import {
   buildBookLogicalPages,
   buildSaddleStitchSheets,
@@ -229,6 +231,9 @@ export function BookReaderPage() {
     [slug],
   );
   const { state } = useLocation();
+  const { active, data } = useAccount();
+  const learner = data?.profiles.find(({ id }) => id === active);
+  const hasActivityReturn = !!activityReturn(state, learner);
   const librarySearch = typeof state?.bookLibrarySearch === 'string' ? state.bookLibrarySearch : '';
   const pathway = MINI_PATHWAYS.find((entry) =>
     entry.id === state?.miniPathwayId && entry.steps.some((step) => step.kind === 'book' && step.book.id === book.id),
@@ -337,13 +342,15 @@ export function BookReaderPage() {
     <div className="space-y-6">
       {/* Top Action Bar (Hidden in Print) */}
       <div className="no-print flex flex-wrap items-center justify-between gap-3">
-        <Link
-          to={pathway ? `/pathways/${pathway.id}` : { pathname: '/books', search: librarySearch }}
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-slate-900"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Back to {pathway?.title ?? 'Books'}
-        </Link>
+        {!hasActivityReturn && (
+          <Link
+            to={pathway ? `/pathways/${pathway.id}` : { pathname: '/books', search: librarySearch }}
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-slate-900"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            Back to {pathway?.title ?? 'Books'}
+          </Link>
+        )}
 
         <div className="flex flex-wrap items-center gap-2">
           <button
