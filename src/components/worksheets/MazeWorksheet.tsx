@@ -13,9 +13,9 @@ type MazeSize = 7 | 11 | 15;
 type MazeTheme = 'bee' | 'rocket' | 'puppy';
 
 const SIZE_OPTIONS: { value: MazeSize; label: string }[] = [
-  { value: 7, label: 'Small 7×7 (Phases 1–2)' },
-  { value: 11, label: 'Medium 11×11 (Phase 3)' },
-  { value: 15, label: 'Large 15×15 (Phases 4–5)' },
+  { value: 7, label: 'Small 7×7' },
+  { value: 11, label: 'Medium 11×11' },
+  { value: 15, label: 'Large 15×15' },
 ];
 
 const THEME_CONFIG: Record<
@@ -312,6 +312,7 @@ export function MazeWorksheet({ initialPhase }: { initialPhase?: PhaseId }) {
                   <button
                     key={opt.value}
                     type="button"
+                    aria-pressed={size === opt.value}
                     onClick={() => handleSizeChange(opt.value)}
                     className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition ${
                       size === opt.value
@@ -330,11 +331,12 @@ export function MazeWorksheet({ initialPhase }: { initialPhase?: PhaseId }) {
               <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500">
                 Theme
               </span>
-              <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1">
+              <div className="inline-flex flex-wrap rounded-xl border border-slate-200 bg-slate-50 p-1">
                 {(Object.keys(THEME_CONFIG) as MazeTheme[]).map((key) => (
                   <button
                     key={key}
                     type="button"
+                    aria-pressed={theme === key}
                     onClick={() => setTheme(key)}
                     className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition ${
                       theme === key

@@ -4,6 +4,9 @@ import {
   ArrowLeft,
   Clock,
   Coins,
+  Grid3X3,
+  Hash,
+  Route,
   Printer,
   RefreshCw,
   PenTool,
@@ -13,6 +16,9 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { CountingCoinsWorksheet } from '../components/worksheets/CountingCoinsWorksheet';
+import { KidsSudokuWorksheet } from '../components/worksheets/KidsSudokuWorksheet';
+import { MazeWorksheet } from '../components/worksheets/MazeWorksheet';
+import { NumberTracingWorksheet } from '../components/worksheets/NumberTracingWorksheet';
 import { PrintableSheetHeader } from '../components/worksheets/PrintableSheetHeader';
 import { TellingTimeWorksheet } from '../components/worksheets/TellingTimeWorksheet';
 import type { PhaseId } from '../types/curriculum';
@@ -28,7 +34,13 @@ type CardGridLayout = '3x3' | '2x4';
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 const VOWELS = ['A', 'E', 'I', 'O', 'U'];
 
-const topicIcons = { 'telling-time': Clock, 'counting-coins': Coins };
+const topicWorksheets = {
+  'telling-time': { Icon: Clock, Worksheet: TellingTimeWorksheet },
+  'counting-coins': { Icon: Coins, Worksheet: CountingCoinsWorksheet },
+  'number-tracing': { Icon: Hash, Worksheet: NumberTracingWorksheet },
+  'kids-sudoku': { Icon: Grid3X3, Worksheet: KidsSudokuWorksheet },
+  maze: { Icon: Route, Worksheet: MazeWorksheet },
+};
 
 function HandwritingLine({
   modelText,
@@ -168,7 +180,7 @@ export function WorksheetsPage() {
   const phase = PHASES.find((entry) => String(entry.id) === params.get('phase'))?.id ?? 1;
   const topic = worksheetTopics.find(entry => entry.tab === tab);
   if (topic) {
-    const Worksheet = topic.tab === 'telling-time' ? TellingTimeWorksheet : CountingCoinsWorksheet;
+    const { Worksheet } = topicWorksheets[topic.tab];
     return (
       <div className="mx-auto max-w-5xl space-y-4">
         <header className="no-print space-y-2">
@@ -373,7 +385,7 @@ function WorksheetsStudio({ initialTab, initialPhase, initialDeckId }: {
             );
           })}
           {worksheetTopics.map(topic => {
-            const Icon = topicIcons[topic.tab];
+            const { Icon } = topicWorksheets[topic.tab];
             return (
               <Link key={topic.tab} to={worksheetTopicHref(topic.tab)}
                 className="flex min-w-0 flex-col items-start rounded-xl border border-slate-200 bg-white p-3.5 text-left text-slate-700 transition hover:border-slate-300 hover:bg-slate-50">

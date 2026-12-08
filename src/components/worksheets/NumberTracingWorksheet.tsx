@@ -156,7 +156,7 @@ function TracingRow({
 
         <div
           className={`relative flex h-full items-center justify-between px-3 font-sans font-semibold ${
-            compact ? 'text-3xl' : 'text-4xl'
+            compact ? 'text-xl sm:text-3xl print:text-3xl' : 'text-2xl sm:text-4xl print:text-4xl'
           }`}
         >
           <span className="text-slate-800">{num}</span>
@@ -221,6 +221,7 @@ export function NumberTracingWorksheet({
                 <button
                   key={option.id}
                   type="button"
+                  aria-pressed={rangeMode === option.id}
                   onClick={() => setRangeMode(option.id)}
                   className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition ${
                     rangeMode === option.id
@@ -260,6 +261,7 @@ export function NumberTracingWorksheet({
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
+              aria-pressed={showHelpers}
               onClick={() => setShowHelpers((prev) => !prev)}
               className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-semibold transition ${
                 showHelpers

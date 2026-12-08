@@ -189,11 +189,11 @@ export function KidsSudokuWorksheet({ initialPhase }: { initialPhase?: PhaseId }
 
   const cellSizeClass =
     puzzleData.size === 4
-      ? 'w-16 h-16 sm:w-20 sm:h-20 text-2xl'
-      : 'w-12 h-12 sm:w-14 sm:h-14 text-xl';
+      ? 'size-12 sm:size-20 print:size-20 text-2xl'
+      : 'size-9 sm:size-14 print:size-14 text-xl';
 
   const keyCellSizeClass =
-    puzzleData.size === 4 ? 'w-12 h-12 text-lg' : 'w-10 h-10 text-base';
+    puzzleData.size === 4 ? 'size-11 sm:size-12 text-lg' : 'size-9 sm:size-10 text-base';
 
   const getCellBorderClasses = (r: number, c: number) => {
     const { boxRows, boxCols, size: gridSize } = puzzleData;
@@ -229,6 +229,7 @@ export function KidsSudokuWorksheet({ initialPhase }: { initialPhase?: PhaseId }
               <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1">
                 <button
                   type="button"
+                  aria-pressed={size === 4}
                   onClick={() => handleSizeChange(4)}
                   className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition ${
                     size === 4
@@ -240,6 +241,7 @@ export function KidsSudokuWorksheet({ initialPhase }: { initialPhase?: PhaseId }
                 </button>
                 <button
                   type="button"
+                  aria-pressed={size === 6}
                   onClick={() => handleSizeChange(6)}
                   className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition ${
                     size === 6
