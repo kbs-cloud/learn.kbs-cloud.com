@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import {
@@ -75,8 +75,8 @@ function BookletLogicalPageView({
   if (item.kind === 'cover') {
     return (
       <div className="flex h-full flex-col justify-between rounded-xl border-2 border-slate-800 bg-white p-5">
-        <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-600">
-          <span>KBS Learn • {pInfo.shortName}</span>
+        <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+          <span>KBS Learn • {pInfo.gradeRange}</span>
           <span>{book.readingLevel} • {book.ageRange}</span>
         </div>
 
@@ -302,6 +302,17 @@ export function BookReaderPage() {
     setPageIndex(next);
   }
 
+  function handlePageKeyDown(event: KeyboardEvent<HTMLHeadingElement>) {
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.key === 'ArrowLeft' && pageIndex > 0) {
+      event.preventDefault();
+      goToPage(pageIndex - 1);
+    } else if (event.key === 'ArrowRight' && pageIndex < book.pages.length) {
+      event.preventDefault();
+      goToPage(pageIndex + 1);
+    }
+  }
+
   function handleSpeak(text: string) {
     if (!speechSupported) return;
     if (narration.current) {
@@ -493,7 +504,7 @@ export function BookReaderPage() {
               <span
                 className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${pInfo.badgeClass}`}
               >
-                {pInfo.shortName} • {book.readingLevel}
+                {pInfo.gradeRange} • {book.readingLevel}
               </span>
               <span className="text-xs font-semibold text-slate-500">
                 {book.category} • {book.ageRange}
@@ -512,7 +523,10 @@ export function BookReaderPage() {
 
         {!isEndScreen && currentPage ? (
           <div>
-            <h2 ref={pageHeading} tabIndex={-1} className="mb-3 scroll-mt-24 text-sm font-bold text-slate-600">
+            <h2 ref={pageHeading} tabIndex={0} onKeyDown={handlePageKeyDown}
+              aria-keyshortcuts={pageIndex === 0 ? 'ArrowRight' : 'ArrowLeft ArrowRight'}
+              title="Use the Left and Right Arrow keys to turn pages"
+              className="mb-3 scroll-mt-24 text-sm font-bold text-slate-600">
               Page {pageIndex + 1} of {book.pages.length}
             </h2>
             <div className="grid gap-8 md:grid-cols-2 items-center">
@@ -571,7 +585,9 @@ export function BookReaderPage() {
           <div className="space-y-6">
             <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
               <div>
-                <h2 ref={pageHeading} tabIndex={-1} className="scroll-mt-24 font-display text-xl font-bold text-emerald-950">
+                <h2 ref={pageHeading} tabIndex={0} onKeyDown={handlePageKeyDown}
+                  aria-keyshortcuts="ArrowLeft" title="Use the Left Arrow key to return to the last page"
+                  className="scroll-mt-24 font-display text-xl font-bold text-emerald-950">
                   Vocabulary &amp; Review
                 </h2>
                 <p className="text-sm text-emerald-800 mt-0.5">
