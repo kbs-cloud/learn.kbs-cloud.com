@@ -33,7 +33,9 @@ export function MyNextActivity({ fallback = null, heading: Heading = 'h2' }: {
       : { id, title, href: `${path}/${id}`, state: undefined };
   });
 
-  const next = activities.find(activity => !isCompleted(activity.id));
+  const remaining = activities.filter(activity => !isCompleted(activity.id));
+  const next = remaining.find(activity => activity.href);
+  const earlierUnavailable = next ? remaining.indexOf(next) : 0;
 
   return (
     <section className="learn-card no-print space-y-3 border-teal-200" aria-labelledby={headingId}>
@@ -42,18 +44,25 @@ export function MyNextActivity({ fallback = null, heading: Heading = 'h2' }: {
         <p className="text-sm text-slate-600">{pathway.title}</p>
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        {next ? next.href ? (
+        {next?.href ? (
           <Link to={next.href} state={next.state}
             className="inline-flex items-center gap-2 rounded-xl bg-teal-800 px-4 py-2 text-sm font-bold text-white hover:bg-teal-900">
             {next.title} <ArrowRight size={16} aria-hidden="true" />
           </Link>
-        ) : <p className="text-sm text-slate-700">The next activity is unavailable.</p> : (
+        ) : remaining.length > 0 ? (
+          <p className="text-sm text-slate-700">The remaining activities are unavailable.</p>
+        ) : (
           <p className="inline-flex items-center gap-2 text-sm font-semibold text-teal-800">
             <CheckCircle2 size={16} aria-hidden="true" /> All steps complete
           </p>
         )}
         <Link to={path} className="text-sm font-semibold text-teal-800 underline underline-offset-4">View full pathway</Link>
       </div>
+      {earlierUnavailable > 0 && (
+        <p className="text-sm text-slate-700">
+          {earlierUnavailable === 1 ? 'One earlier activity is unavailable.' : `${earlierUnavailable} earlier activities are unavailable.`}
+        </p>
+      )}
     </section>
   );
 }
