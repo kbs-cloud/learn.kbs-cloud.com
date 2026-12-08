@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   CheckCircle2,
@@ -14,6 +14,10 @@ import type { PhaseId } from '../types/curriculum';
 import { generateWordSearch } from '../utils/wordSearchGenerator';
 
 type Cell = { r: number; c: number };
+const arrowSteps = new Map<string, Cell>([
+  ['ArrowUp', { r: -1, c: 0 }], ['ArrowDown', { r: 1, c: 0 }],
+  ['ArrowLeft', { r: 0, c: -1 }], ['ArrowRight', { r: 0, c: 1 }],
+]);
 
 export function WordSearchPage() {
   const [params] = useSearchParams();
@@ -45,6 +49,9 @@ function WordSearchStudio({ initialPackId, linked }: { initialPackId: string; li
   const [foundWords, setFoundWords] = useState<Record<string, Cell[]>>({});
   const [anchorCell, setAnchorCell] = useState<Cell | null>(null);
   const [hoverCell, setHoverCell] = useState<Cell | null>(null);
+  const [focusedTile, setFocusedTile] = useState<Cell>({ r: 0, c: 0 });
+  const gridRef = useRef<HTMLDivElement>(null);
+  const gridHelpId = useId();
   const foundCount = Object.keys(foundWords).length;
 
   const { markComplete, isCompleted } = useProgress();
@@ -159,6 +166,7 @@ function WordSearchStudio({ initialPackId, linked }: { initialPackId: string; li
 
   function resetPuzzle() {
     setFoundWords({});
+    setFocusedTile({ r: 0, c: 0 });
     clearSelection();
   }
 
@@ -174,6 +182,21 @@ function WordSearchStudio({ initialPackId, linked }: { initialPackId: string; li
   function handleRegenerate() {
     setSeed((s) => s + 1);
     resetPuzzle();
+  }
+
+  function handleTileKeyDown(event: KeyboardEvent<HTMLButtonElement>, r: number, c: number) {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key === 'Escape' && anchorCell) {
+      event.preventDefault();
+      event.stopPropagation();
+      clearSelection();
+      return;
+    }
+    const step = arrowSteps.get(event.key);
+    if (!step) return;
+    event.preventDefault();
+    const cell = `${r + step.r},${c + step.c}`;
+    gridRef.current?.querySelector<HTMLButtonElement>(`[data-tile="${cell}"]`)?.focus();
   }
 
   function handleCellClick(r: number, c: number) {
@@ -224,9 +247,10 @@ function WordSearchStudio({ initialPackId, linked }: { initialPackId: string; li
         <h1 className="font-display text-3xl font-bold text-slate-900">
           {focused ? puzzleConfig.title : 'Word Search Studio'}
         </h1>
-        <p className="mt-1 text-slate-600">
+        <p id={gridHelpId} className="mt-1 text-slate-600">
           Select the first and last tile of each word.
           {puzzle.placedWords.some(({ word }) => word.length === 1) && ' For a one-letter word, select the same tile twice.'}
+          {' '}Use arrow keys to move, Enter to select, and Escape to clear a selection.
         </p>
       </div>
 
@@ -504,54 +528,65 @@ function WordSearchStudio({ initialPackId, linked }: { initialPackId: string; li
         <div className="flex flex-col lg:flex-row items-center lg:items-start gap-8">
           <div className="flex w-full overflow-x-auto">
             <div
-              className="mx-auto inline-grid shrink-0 select-none border-2 border-slate-800 bg-white"
-              style={{
-                gridTemplateColumns: `repeat(${puzzle.grid.length}, minmax(0, 1fr))`,
-              }}
+              ref={gridRef}
+              className="mx-auto grid shrink-0 select-none border-2 border-slate-800 bg-white"
               role="grid"
               aria-label="Word search grid"
+              aria-describedby={gridHelpId}
             >
-              {puzzle.grid.map((row, r) =>
-                row.map((letter, c) => {
-                  const key = `${r},${c}`;
-                  const isAnchor = anchorCell?.r === r && anchorCell?.c === c;
-                  const isPreview = previewCellSet.has(key);
-                  const isFound = foundCellSet.has(key);
+              {puzzle.grid.map((row, r) => (
+                <div key={r} role="row" className="flex">
+                  {row.map((letter, c) => {
+                    const key = `${r},${c}`;
+                    const isAnchor = anchorCell?.r === r && anchorCell?.c === c;
+                    const isPreview = previewCellSet.has(key);
+                    const isFound = foundCellSet.has(key);
 
-                  return (
-                    <button
-                      key={key}
-                      type="button"
-                      onClick={() => handleCellClick(r, c)}
-                      onMouseEnter={() => {
-                        if (anchorCell) setHoverCell({ r, c });
-                      }}
-                      className={`flex items-center justify-center border border-slate-200 font-display font-bold transition-colors ${
-                        puzzle.grid.length <= 10
-                          ? 'h-9 w-9 sm:h-10 sm:w-10 text-base sm:text-lg'
-                          : puzzle.grid.length <= 13
-                            ? 'h-7 w-7 sm:h-8 sm:w-8 text-sm sm:text-base'
-                            : 'h-6 w-6 sm:h-7 sm:w-7 text-xs sm:text-sm'
-                      } ${
-                        isAnchor
-                          ? 'bg-amber-300 text-slate-900'
-                          : isPreview
-                            ? 'bg-amber-100 text-slate-900'
-                            : isFound
-                              ? 'bg-emerald-200 text-emerald-950'
-                              : 'bg-white text-slate-900 hover:bg-slate-50'
-                      }`}
-                    >
-                      {letter}
-                    </button>
-                  );
-                }),
-              )}
+                    return (
+                      <div key={key} role="gridcell">
+                        <button
+                          type="button"
+                          tabIndex={focusedTile.r === r && focusedTile.c === c ? 0 : -1}
+                          data-tile={key}
+                          aria-label={`${letter}, row ${r + 1}, column ${c + 1}${isFound ? ', found' : ''}`}
+                          aria-pressed={isAnchor}
+                          onKeyDown={event => handleTileKeyDown(event, r, c)}
+                          onFocus={() => {
+                            setFocusedTile({ r, c });
+                            if (anchorCell) setHoverCell({ r, c });
+                          }}
+                          onClick={() => handleCellClick(r, c)}
+                          onMouseEnter={() => {
+                            if (anchorCell) setHoverCell({ r, c });
+                          }}
+                          className={`flex items-center justify-center border border-slate-200 font-display font-bold transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-slate-900 ${
+                            puzzle.grid.length <= 10
+                              ? 'h-9 w-9 sm:h-10 sm:w-10 text-base sm:text-lg'
+                              : puzzle.grid.length <= 13
+                                ? 'h-7 w-7 sm:h-8 sm:w-8 text-sm sm:text-base'
+                                : 'h-6 w-6 sm:h-7 sm:w-7 text-xs sm:text-sm'
+                          } ${
+                            isAnchor
+                              ? 'bg-amber-300 text-slate-900'
+                              : isPreview
+                                ? 'bg-amber-100 text-slate-900'
+                                : isFound
+                                  ? 'bg-emerald-200 text-emerald-950'
+                                  : 'bg-white text-slate-900 hover:bg-slate-50'
+                          }`}
+                        >
+                          {letter}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              ))}
             </div>
           </div>
 
           <div className="w-full lg:w-64 shrink-0">
-            <h3 className="font-display text-sm font-bold uppercase tracking-wider text-slate-700 mb-3">
+            <h3 aria-live="polite" aria-atomic="true" className="font-display text-sm font-bold uppercase tracking-wider text-slate-700 mb-3">
               Words to Find ({foundCount}/{puzzle.placedWords.length})
             </h3>
             <ul className="grid grid-cols-2 lg:grid-cols-1 gap-2">
