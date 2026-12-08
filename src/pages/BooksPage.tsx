@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useLocation, useNavigationType, useSearchParams } from 'react-router-dom';
 import {
   BookOpen,
   CheckCircle2,
@@ -25,9 +25,12 @@ const CATEGORIES: BookCategory[] = [
 
 export function BooksPage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const { key: locationKey } = useLocation();
+  const navigationType = useNavigationType();
   const phaseFilter = PHASES.find(({ id }) => String(id) === searchParams.get('phase'))?.id;
   const categoryFilter = CATEGORIES.find((category) => category === searchParams.get('topic'));
-  const [query, setQuery] = useState(() => searchParams.get('q') ?? '');
+  const urlQuery = searchParams.get('q') ?? '';
+  const [query, setQuery] = useState(urlQuery);
   const favoritesOnly = searchParams.get('favorites') === '1';
   const libraryParams = new URLSearchParams(searchParams);
   if (query) libraryParams.set('q', query);
@@ -36,6 +39,10 @@ export function BooksPage() {
   const [showFoldGuide, setShowFoldGuide] = useState(false);
 
   const { writable, isCompleted, isFavorite, toggleFavorite } = useProgress();
+
+  useEffect(() => {
+    if (navigationType !== 'REPLACE') setQuery(urlQuery);
+  }, [locationKey, navigationType, urlQuery]);
 
   const filteredBooks = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -135,7 +142,11 @@ export function BooksPage() {
               type="search"
               aria-label="Search books"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(event) => {
+                const value = event.target.value;
+                setQuery(value);
+                updateFilter('q', value);
+              }}
               placeholder="Search titles, topics, or categories..."
               className="w-full rounded-xl border border-slate-300 pl-9 pr-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
             />
