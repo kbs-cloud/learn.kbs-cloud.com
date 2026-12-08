@@ -33,6 +33,7 @@ export function ActivityFinder({
   const printable = params.has('print');
   const [moreOpen, setMoreOpen] = useState(() => Boolean(kind || printable));
   const searchInput = useRef<HTMLInputElement>(null);
+  const gradeInput = useRef<HTMLSelectElement>(null);
   const limit = Math.max(pageSize, Number(params.get('limit')) || pageSize);
   const hasFilters = Boolean(query || phase || skill || kind || printable);
   const moreCount = Number(Boolean(kind)) + Number(printable);
@@ -56,16 +57,24 @@ export function ActivityFinder({
     saveFilters(updated);
     searchInput.current?.focus();
   }
+
+  function tryGrade(value: string) {
+    setFilter('phase', value);
+    gradeInput.current?.focus();
+  }
   const skills = [...new Set(activities.flatMap((activity) => activity.skills))].sort((a, b) => a.localeCompare(b));
   const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const results = activities.filter((activity) => {
-    if (phase && String(activity.phase) !== phase) return false;
+  const matches = activities.filter((activity) => {
     if (skill && !activity.skills.includes(skill)) return false;
     if (kind && activity.kind !== kind) return false;
     if (printable && !activity.printable) return false;
     const text = [activity.title, kinds[activity.kind], ...activity.skills, activity.searchText].join(' ').toLowerCase();
     return tokens.every((word) => text.includes(word));
   });
+  const results = phase ? matches.filter(activity => String(activity.phase) === phase) : matches;
+  const gradeSuggestions = phase && !results.length
+    ? PHASES.filter(({ id }) => matches.some(activity => activity.phase === id))
+    : [];
 
   return (
     <div className="space-y-4">
@@ -77,7 +86,7 @@ export function ActivityFinder({
         </label>
         <label className="text-sm font-semibold text-slate-800">
           Grade range
-          <select className={field} value={phase}
+          <select ref={gradeInput} className={field} value={phase}
             onChange={(event) => setFilter('phase', event.target.value)}>
             <option value="">All grades</option>
             {PHASES.map((entry) => <option value={entry.id} key={entry.id}>{entry.gradeRange} · {entry.name}</option>)}
@@ -119,6 +128,19 @@ export function ActivityFinder({
         {hasFilters && <button type="button" onClick={clearFilters}
           className="py-2 text-sm font-semibold text-teal-800 underline underline-offset-2">Clear filters</button>}
       </div>
+      {phase && !results.length && matches.length > 0 && (
+        <div className="rounded-xl border border-teal-200 bg-teal-50 p-3">
+          <p className="text-sm text-slate-800">Try a different grade range with the same filters.</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {gradeSuggestions.map(({ id, gradeRange }) => (
+              <button key={id} type="button" className="learn-primary" onClick={() => tryGrade(String(id))}>Try {gradeRange}</button>
+            ))}
+            {matches.some(activity => activity.phase === null) && (
+              <button type="button" className="learn-primary" onClick={() => tryGrade('')}>Try all grades</button>
+            )}
+          </div>
+        </div>
+      )}
       <ul className="grid gap-2 sm:grid-cols-2">
         {results.slice(0, limit).map((activity) => (
           <li key={activity.id} className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 p-3">
