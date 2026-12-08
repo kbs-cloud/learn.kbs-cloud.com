@@ -85,6 +85,10 @@ function ProfileDetail({ p, pinned, cloud, headingRef }: {
         <h2 ref={headingRef} tabIndex={-1} className="scroll-mt-24 font-display text-2xl font-bold break-words">{p.name}</h2></div>
       <button onClick={lock}><LockKeyhole size={15} /> Close profile</button>
     </div>
+    {cloud && !pinned && <label className="!flex items-center gap-2">
+      <input type="checkbox" checked={isPreferredLearner()} onChange={e => rememberLearner(e.target.checked)} />
+      Open {p.name} by default on this browser
+    </label>}
     <MyNextActivity heading="h3" fallback={(
       <Link className="learn-primary" to="/pathways"><BookOpen size={16} aria-hidden="true" /> Explore learning pathways</Link>
     )} />
@@ -93,10 +97,6 @@ function ProfileDetail({ p, pinned, cloud, headingRef }: {
       <div className="rounded-xl bg-amber-50 p-4"><strong className="block text-3xl">{p.favoriteIds.length}</strong>Favorites</div>
     </div>
     {p.access === 'read' && <p>You can view this learner’s work. Their owner manages editing access.</p>}
-    {cloud && !pinned && <label className="!flex items-center gap-2">
-      <input type="checkbox" checked={isPreferredLearner()} onChange={e => rememberLearner(e.target.checked)} />
-      Open {p.name} by default on this browser
-    </label>}
     {(['Completed activities','Favorites'] as const).map((title,i) => {
       const ids = i ? p.favoriteIds : p.completedIds;
       return <details key={title} open={!i || undefined}><summary>{title} ({ids.length})</summary>
@@ -154,13 +154,20 @@ export function ProfilesPage() {
           data.profiles.length === 0 && (
             <p className="break-words">{cloud && status === 'Synced with KBS Cloud'
               ? <>Add a learner, or ask the learner’s owner to share access with <strong>{key}</strong>.</>
-              : 'Add a learner to start tracking work.'}</p>
+              : cloud
+                ? 'No account learners are available on this device yet. Try Sync now when you’re back online.'
+                : 'Add a learner to start tracking work.'}</p>
           )}
+        {!active && data.profiles.length > 0 && <p>Open a learner to see their pathways and progress.</p>}
         {data.profiles.map(profile => <div className="border-b border-slate-100 pb-3" key={profile.id}>
           <div className="flex flex-wrap items-center gap-2 font-bold">{profile.name}
             {data.pins[profile.id] && <LockKeyhole size={14} aria-label="PIN enabled" />}</div>
           {(profile.role !== 'owner' || profile.id === active) && <p className="text-xs capitalize">
-            {profile.id === active && 'Selected learner'} {profile.role !== 'owner' && ` · ${profile.role} · ${profile.access === 'read' ? 'View only' : 'Can edit progress'}`}</p>}
+            {profile.id === active && 'Selected learner'}
+            {profile.role !== 'owner' && <>
+              {profile.id === active && ' · '}Shared with you as a {profile.role}
+              {' · '}{profile.access === 'read' ? 'View only' : 'Can edit progress'}
+            </>}</p>}
           {profile.id !== active && <ActionForm className="mt-2" action={async f => {
             await selectProfile(profile.id,field(f,'pin'));
             setOpenedId(profile.id);

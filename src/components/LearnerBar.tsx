@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { lock, selectProfile, useAccount } from '../profiles/account';
 
@@ -12,10 +12,22 @@ export function LearnerBar() {
   const toggle = useRef<HTMLButtonElement>(null);
   const chooser = useRef<HTMLSelectElement>(null);
   const pinInput = useRef<HTMLInputElement>(null);
+  const focusAfterSubmit = useRef<'toggle' | 'retry' | null>(null);
 
   useEffect(() => {
     if (open) chooser.current?.focus();
   }, [open]);
+
+  useLayoutEffect(() => {
+    if (busy) return;
+    const target = focusAfterSubmit.current;
+    focusAfterSubmit.current = null;
+    if (target === 'toggle') toggle.current?.focus();
+    if (target === 'retry') {
+      (pinInput.current ?? chooser.current)?.focus();
+      pinInput.current?.select();
+    }
+  }, [busy, error, open]);
 
   if (!data) return null;
   const learner = data.profiles.find(p => p.id === active);
@@ -36,14 +48,11 @@ export function LearnerBar() {
       setError('');
       try {
         if (choice) await selectProfile(choice,pin); else lock();
+        focusAfterSubmit.current = 'toggle';
         setOpen(false); setPin('');
-        requestAnimationFrame(() => toggle.current?.focus());
       } catch (reason) {
+        focusAfterSubmit.current = 'retry';
         setError(reason instanceof Error ? reason.message : 'Could not switch learners. Try again.');
-        requestAnimationFrame(() => {
-          (pinInput.current ?? chooser.current)?.focus();
-          pinInput.current?.select();
-        });
       } finally { setBusy(false); }
     }}>
       <label className="grid min-w-0 gap-1">Learner<select ref={chooser} className="max-w-full rounded-md border bg-white p-2" value={choice}
