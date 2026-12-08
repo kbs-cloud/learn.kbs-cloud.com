@@ -444,12 +444,21 @@ function CrosswordsStudio({ initialPackId, linked }: { initialPackId: string; li
           </div>
         </details>
 
+        {crossword.unplacedWords.length > 0 && (
+          <p role="status" className="break-words rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
+            These words could not connect to the crossword. Try words that share letters.
+            {' '}<strong>{crossword.unplacedWords.join(', ')}</strong>
+          </p>
+        )}
+        {mode === 'custom' && crossword.rows === 0 && (
+          <p role="status" className="text-sm text-slate-700">Add a word with at least two letters to build a crossword.</p>
+        )}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={handleCheckAnswers}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#2A9D8F] px-3.5 py-2 text-sm font-semibold text-white hover:bg-[#238579]"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-teal-800 px-3.5 py-2 text-sm font-semibold text-white hover:bg-teal-900"
             >
               <CheckCircle2 className="h-4 w-4" />
               Check Answers
@@ -489,7 +498,7 @@ function CrosswordsStudio({ initialPackId, linked }: { initialPackId: string; li
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#E85D4A] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#d64c3a]"
+              className="inline-flex items-center gap-2 rounded-xl bg-rose-800 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-rose-900"
             >
               <Printer className="h-4 w-4" />
               Print Crossword
