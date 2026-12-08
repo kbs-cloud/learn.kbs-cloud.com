@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -64,11 +64,26 @@ export function WordScrambleLab({
   const [wordSolved, setWordSolved] = useState(false);
   const [attemptError, setAttemptError] = useState(false);
   const [packComplete, setPackComplete] = useState(false);
+  const wordHeading = useRef<HTMLHeadingElement>(null);
+  const summaryHeading = useRef<HTMLHeadingElement>(null);
+  const solvedFeedback = useRef<HTMLDivElement>(null);
+  const focusOnUpdate = useRef<'word' | 'feedback' | 'summary' | null>(null);
+  const feedbackId = useId();
 
   const { isCompleted, markComplete } = useProgress();
 
   const speechAvailable =
-    typeof window !== 'undefined' && 'speechSynthesis' in window;
+    typeof window !== 'undefined' && 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+
+  useLayoutEffect(() => {
+    const nextFocus = focusOnUpdate.current;
+    if (!nextFocus) return;
+    focusOnUpdate.current = null;
+    const targets = { word: wordHeading, feedback: solvedFeedback, summary: summaryHeading };
+    const target = targets[nextFocus].current;
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: nextFocus === 'feedback' ? 'nearest' : 'start' });
+  }, [scrambledLetters, wordSolved, packComplete]);
 
   const filteredPacks = useMemo(() => {
     if (selectedPhase === 'all') return SPELLING_PACKS;
@@ -94,6 +109,7 @@ export function WordScrambleLab({
 
   const loadWord = useCallback((pack: SpellingPack, index: number) => {
     const entry = pack.words[index];
+    focusOnUpdate.current = 'word';
     setWordIndex(index);
     setScrambledLetters(scrambleWord(entry.word));
     setPlacedTileIndices([]);
@@ -133,20 +149,16 @@ export function WordScrambleLab({
 
       const attempt = nextPlaced.map((idx) => scrambledLetters[idx]).join('');
       if (attempt === targetWord) {
+        stopSpeech();
+        focusOnUpdate.current = 'feedback';
         setWordSolved(true);
         setAttemptError(false);
         setStreak((prev) => prev + 1);
 
-        setSolvedWordIndices((prev) => {
-          const updated = prev.includes(wordIndex) ? prev : [...prev, wordIndex];
-          if (updated.length === selectedPack.words.length) {
-            const progressId = `spelling-${selectedPack.id}`;
-            if (!isCompleted(progressId)) {
-              markComplete(progressId);
-            }
-          }
-          return updated;
-        });
+        const updated = solvedWordIndices.includes(wordIndex) ? solvedWordIndices : [...solvedWordIndices, wordIndex];
+        setSolvedWordIndices(updated);
+        const progressId = `spelling-${selectedPack.id}`;
+        if (updated.length === selectedPack.words.length && !isCompleted(progressId)) markComplete(progressId);
       } else {
         setAttemptError(true);
         setStreak(0);
@@ -158,6 +170,8 @@ export function WordScrambleLab({
       targetWord,
       scrambledLetters,
       wordIndex,
+      solvedWordIndices,
+      stopSpeech,
       isCompleted,
       markComplete,
     ],
@@ -197,6 +211,7 @@ export function WordScrambleLab({
     stopSpeech();
 
     if (solvedWordIndices.length === selectedPack.words.length) {
+      focusOnUpdate.current = 'summary';
       setPackComplete(true);
       return;
     }
@@ -211,16 +226,12 @@ export function WordScrambleLab({
       }
     }
 
-    setPackComplete(true);
   }, [selectedPack, stopSpeech, solvedWordIndices, wordIndex, loadWord]);
 
   const handleSkipWord = useCallback(() => {
-    if (!selectedPack) return;
-    stopSpeech();
     setStreak(0);
-    const nextIdx = (wordIndex + 1) % selectedPack.words.length;
-    loadWord(selectedPack, nextIdx);
-  }, [selectedPack, stopSpeech, wordIndex, loadWord]);
+    handleNextWord();
+  }, [handleNextWord]);
 
   const handleHint = useCallback(() => {
     if (!currentEntry || wordSolved) return;
@@ -266,13 +277,12 @@ export function WordScrambleLab({
     if (!selectedPack || packComplete) return;
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
-      const target = e.target as HTMLElement | null;
-      const tag = target?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
+      const target = e.target instanceof HTMLElement ? e.target : null;
+      if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
 
       if (e.key === 'Enter') {
-        if (wordSolved) {
+        if (wordSolved && !target?.closest('button, a, [role="button"]')) {
           e.preventDefault();
           handleNextWord();
         }
@@ -464,6 +474,8 @@ export function WordScrambleLab({
         <div
           className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden"
           role="progressbar"
+          aria-label="Spelling progress"
+          aria-valuetext={`${solvedWordIndices.length} of ${selectedPack.words.length} words solved`}
           aria-valuenow={progressPercent}
           aria-valuemin={0}
           aria-valuemax={100}
@@ -482,7 +494,7 @@ export function WordScrambleLab({
             <Sparkles className="w-7 h-7" />
           </div>
           <div>
-            <h3 className="text-2xl font-bold text-slate-900">Pack Complete!</h3>
+            <h3 ref={summaryHeading} tabIndex={-1} className="scroll-mt-24 text-2xl font-bold text-slate-900">Pack Complete!</h3>
             <p className="text-slate-600 mt-1">
               You unscrambled all{' '}
               <span className="font-bold text-[#2A9D8F]">
@@ -490,6 +502,9 @@ export function WordScrambleLab({
               </span>{' '}
               words in {selectedPack.title}!
             </p>
+            {isCompleted(`spelling-${selectedPack.id}`) && (
+              <p role="status" className="mt-2 text-sm font-semibold text-teal-800">Saved in learner progress</p>
+            )}
           </div>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <button
@@ -514,9 +529,9 @@ export function WordScrambleLab({
           <div className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm space-y-6">
             {/* Word Counter & Audio Controls */}
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 bg-slate-100 px-3 py-1 rounded-full">
+              <h3 ref={wordHeading} tabIndex={-1} className="scroll-mt-24 rounded-full bg-slate-100 px-3 py-1 text-xs font-bold uppercase tracking-wider text-slate-600">
                 Word {wordIndex + 1} of {selectedPack.words.length}
-              </span>
+              </h3>
 
               {speechAvailable && (
                 <div className="flex flex-wrap items-center gap-2">
@@ -595,9 +610,10 @@ export function WordScrambleLab({
             </div>
 
             {/* Feedback Banner */}
-            {wordSolved ? (
-              <div className="rounded-2xl bg-teal-50 border border-teal-200 p-4 text-center space-y-2">
-                <p className="text-base sm:text-lg font-bold text-[#2A9D8F] flex items-center justify-center gap-2">
+            {wordSolved && (
+              <div ref={solvedFeedback} tabIndex={-1} role="group" aria-labelledby={feedbackId}
+                className="scroll-mt-24 space-y-2 rounded-2xl border border-teal-200 bg-teal-50 p-4 text-center">
+                <p id={feedbackId} className="text-base sm:text-lg font-bold text-[#2A9D8F] flex items-center justify-center gap-2">
                   <Sparkles className="w-5 h-5" />
                   Awesome! You spelled &ldquo;{currentEntry.word}&rdquo;!
                 </p>
@@ -605,11 +621,10 @@ export function WordScrambleLab({
                   &ldquo;{currentEntry.sentence}&rdquo;
                 </p>}
               </div>
-            ) : attemptError ? (
-              <p className="text-center text-sm font-semibold text-[#E85D4A]">
-                Not quite right! Tap a letter above to return it, or press Clear.
-              </p>
-            ) : null}
+            )}
+            <p role="status" className={attemptError ? 'text-center text-sm font-semibold text-[#E85D4A]' : 'sr-only'}>
+              {attemptError && 'Try again. Remove a letter above, press Backspace, or choose Clear.'}
+            </p>
 
             {/* Scrambled Tile Pool */}
             <div
