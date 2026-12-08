@@ -19,6 +19,7 @@ import { MINI_PATHWAYS } from '../data/miniPathways';
 import { PHASE_MAP } from '../data/phases';
 import { useProgress } from '../hooks/useProgress';
 import { usePageTitle } from '../hooks/usePageTitle';
+import type { Book } from '../types/curriculum';
 import { activityReturn } from '../utils/activityReturn';
 import {
   buildBookLogicalPages,
@@ -227,11 +228,25 @@ function BookletLogicalPageView({
 
 export function BookReaderPage() {
   const { slug } = useParams<{ slug: string }>();
-  const book = useMemo(
-    () => BOOKS.find((b) => b.slug === slug) ?? BOOKS[0],
-    [slug],
-  );
-  usePageTitle(book.title);
+  const book = BOOKS.find(entry => entry.slug === slug);
+  usePageTitle(book?.title ?? 'Book unavailable');
+
+  if (!book) {
+    return (
+      <section className="learn-card max-w-xl space-y-3">
+        <h1 className="font-display text-3xl font-bold">Book unavailable</h1>
+        <p className="text-slate-700">This link may be outdated. Find a book in the library.</p>
+        <Link to="/books" className="learn-primary">
+          <BookOpen size={16} aria-hidden="true" /> Browse books
+        </Link>
+      </section>
+    );
+  }
+
+  return <BookReader book={book} />;
+}
+
+function BookReader({ book }: { book: Book }) {
   const { state } = useLocation();
   const librarySearch = typeof state?.bookLibrarySearch === 'string' ? state.bookLibrarySearch : '';
   const pathway = MINI_PATHWAYS.find((entry) =>
