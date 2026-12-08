@@ -48,6 +48,7 @@ export function ActivityFinder({
   const [moreOpen, setMoreOpen] = useState(() => Boolean(kind || printable));
   const searchInput = useRef<HTMLInputElement>(null);
   const gradeInput = useRef<HTMLSelectElement>(null);
+  const resultCount = useRef<HTMLParagraphElement>(null);
   const limit = Math.max(pageSize, Number(params.get('limit')) || pageSize);
   const hasFilters = Boolean(query || phase || skill || kind || printable);
   const moreCount = Number(Boolean(kind)) + Number(printable);
@@ -91,14 +92,17 @@ export function ActivityFinder({
     gradeInput.current?.focus();
   }
   const skills = [...new Set(activities.flatMap((activity) => activity.skills))].sort((a, b) => a.localeCompare(b));
-  const matchingActivities = activities.filter((activity) => {
-    if (kind && activity.kind !== kind) return false;
-    if (printable && !activity.printable) return false;
+  const textMatches = activities.filter((activity) => {
     const text = [activity.title, kinds[activity.kind], kindQueries[activity.kind], ...activity.skills, activity.searchText].join(' ').toLowerCase();
     return searchGrade.tokens.every(word => text.includes(word));
   });
+  const matchingActivities = textMatches.filter(activity => (!kind || activity.kind === kind) && (!printable || activity.printable));
   const matches = skill ? matchingActivities.filter(activity => activity.skills.includes(skill)) : matchingActivities;
   const results = phase ? matches.filter(activity => String(activity.phase) === phase) : matches;
+  const recoveryMatches = results.length ? [] : textMatches.filter(activity =>
+    (!phase || String(activity.phase) === phase) && (!skill || activity.skills.includes(skill)));
+  const canClearType = kind && recoveryMatches.some(activity => !printable || activity.printable);
+  const canIncludeOnScreen = printable && recoveryMatches.some(activity => !kind || activity.kind === kind);
   const mathShortcuts = !onSelect && phase && (skill === 'Math & Logic' || mathSkills.includes(skill))
     ? mathSkills.filter(topic => matchingActivities.some(activity =>
         String(activity.phase) === phase && activity.skills.includes('Math & Logic') && activity.skills.includes(topic)))
@@ -167,12 +171,24 @@ export function ActivityFinder({
         </div>
       </details>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <p role="status" className="text-sm text-slate-600">
+        <p ref={resultCount} role="status" tabIndex={-1} className="text-sm text-slate-600">
           {results.length ? `${results.length} ${results.length === 1 ? 'activity' : 'activities'} found` : 'No activities match these filters.'}
         </p>
         {hasFilters && <button type="button" onClick={clearFilters}
           className="py-2 text-sm font-semibold text-teal-800 underline underline-offset-2">Clear filters</button>}
       </div>
+      {(canClearType || canIncludeOnScreen) && (
+        <div className="flex flex-wrap gap-2">
+          {canClearType && <button type="button" className="learn-primary" onClick={() => {
+            setFilter('kind', '');
+            resultCount.current?.focus();
+          }}>Try all activity types</button>}
+          {canIncludeOnScreen && <button type="button" className="learn-primary" onClick={() => {
+            setFilter('print', '');
+            resultCount.current?.focus();
+          }}>Include on-screen activities</button>}
+        </div>
+      )}
       {phase && !results.length && matches.length > 0 && (
         <div className="rounded-xl border border-teal-200 bg-teal-50 p-3">
           <p className="text-sm text-slate-800">Try a different grade range with the same filters.</p>
