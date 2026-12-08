@@ -180,6 +180,8 @@ function PracticeSetLibrary() {
 export function PracticeSetsPage() {
   const [params] = useSearchParams();
   const { state } = useLocation();
+  const navigate = useNavigate();
+  const [quizHeadingToFocus, setQuizHeadingToFocus] = useState('');
   const { sets, learner } = usePracticeSets();
   const savedId = params.get('set');
   const deckId = params.get('deck');
@@ -195,6 +197,14 @@ export function PracticeSetsPage() {
   const deck = FLASHCARD_DECKS.find(({ id }) => id === deckId);
   const quiz = QUIZ_PACKS.find(({ id }) => id === quizId);
   const title = spelling?.title ?? deck?.title ?? quiz?.title;
+  const quizPickerPhase = PHASES.find(({ id }) => id === state?.quizPickerPhase)?.id;
+
+  function selectQuiz(packId: string, pickerPhase: PhaseId | 'all') {
+    const nextParams = new URLSearchParams(params);
+    nextParams.set('quiz', packId);
+    setQuizHeadingToFocus(packId);
+    navigate({ search: nextParams.toString() }, { state: { ...state, quizPickerPhase: pickerPhase } });
+  }
 
   return (
     <section className="space-y-4">
@@ -208,7 +218,8 @@ export function PracticeSetsPage() {
       {spelling && <WordScrambleLab key={`${learner?.id}:${spelling.id}:${spelling.words.map(({ word }) => word).join('-')}`}
         focusedPack={spelling} />}
       {deck && <FlashcardPractice key={`${learner?.id}:${deck.id}`} focusedDeck={deck} />}
-      {quiz && <QuickQuizStudio key={`${learner?.id}:${quiz.id}`} focusedPack={quiz} />}
+      {quiz && <QuickQuizStudio key={`${learner?.id}:${quiz.id}`} focusedPack={quiz} initialPhase={quizPickerPhase}
+        focusQuestion={quizHeadingToFocus === quiz.id} onSelectQuiz={selectQuiz} />}
     </section>
   );
 }

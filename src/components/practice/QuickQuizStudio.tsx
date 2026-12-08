@@ -26,9 +26,13 @@ function stopSpeech() {
 export function QuickQuizStudio({
   initialPhase = 'all',
   focusedPack,
+  focusQuestion = false,
+  onSelectQuiz,
 }: {
   initialPhase?: PhaseId | 'all';
   focusedPack?: QuizPack;
+  focusQuestion?: boolean;
+  onSelectQuiz?: (packId: string, phase: PhaseId | 'all') => void;
 }) {
   const [selectedPhase, setSelectedPhase] = useState<PhaseId | 'all'>(initialPhase);
   const [activePack, setActivePack] = useState<QuizPack | null>(focusedPack ?? null);
@@ -40,7 +44,7 @@ export function QuickQuizStudio({
   const [isFinished, setIsFinished] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const feedback = useRef<HTMLDivElement>(null);
-  const focusOnUpdate = useRef<'heading' | 'feedback' | null>(null);
+  const focusOnUpdate = useRef<'heading' | 'feedback' | null>(focusQuestion ? 'heading' : null);
   const feedbackId = useId();
 
   const { isCompleted, markComplete } = useProgress();
@@ -228,7 +232,10 @@ export function QuickQuizStudio({
 
                   <button
                     type="button"
-                    onClick={() => startQuiz(pack)}
+                    onClick={() => {
+                      if (onSelectQuiz && pack.id !== focusedPack?.id) onSelectQuiz(pack.id, selectedPhase);
+                      else startQuiz(pack);
+                    }}
                     className="inline-flex items-center gap-1.5 rounded-xl bg-teal-800 px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-teal-900 focus:outline-none focus:ring-2 focus:ring-[#2A9D8F] focus:ring-offset-2 cursor-pointer"
                   >
                     {completed ? 'Play Again' : 'Start Quiz'}
