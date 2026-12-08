@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowLeft, ArrowUp, CheckCircle2, Trash2 } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ActivityFinder } from '../components/ActivityFinder';
 import { ActivatePathwayButton } from '../components/pathways/ActivatePathwayButton';
@@ -58,7 +58,7 @@ export function CustomPathwayPage() {
           <li key={id} className="learn-card space-y-2">
             {activity ? (
               <>
-                {activity.phase && <p className="text-sm text-slate-600">{PHASE_MAP[activity.phase].shortName}</p>}
+                {activity.phase && <p className="text-sm text-slate-600">{PHASE_MAP[activity.phase].gradeRange}</p>}
                 <h2 className="text-xl font-bold break-words">
                   <Link to={activity.href} state={{ customPathwayId: pathway.id }}
                     className="underline decoration-teal-700/40 underline-offset-4 hover:decoration-teal-700">
@@ -116,8 +116,20 @@ function CustomPathwayForm({ learner, pathway, initialTitle, initialSteps }: {
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const draftHeading = useRef<HTMLHeadingElement>(null);
+  const draftSteps = useRef<HTMLOListElement>(null);
+  const focusAfterEdit = useRef<{ index: number; move?: -1 | 1 } | null>(null);
   const backPath = pathway ? customPathwayPath(pathway.id) : '/pathways';
   const currentPathway = findActivePathway(learner);
+
+  useEffect(() => {
+    const target = focusAfterEdit.current;
+    if (!target) return;
+    focusAfterEdit.current = null;
+    const row = draftSteps.current?.children[target.index] as HTMLLIElement | undefined;
+    const moveButton = target.move ? row?.querySelector<HTMLButtonElement>(`[data-move="${target.move}"]:enabled`) : undefined;
+    (moveButton ?? row ?? draftHeading.current)?.focus();
+  }, [steps]);
 
   function addStep(activity: ActivityResource) {
     if (saving) return;
@@ -134,10 +146,11 @@ function CustomPathwayForm({ learner, pathway, initialTitle, initialSteps }: {
     setMessage(`Added ${activity.title}.`);
   }
 
-  function moveStep(index: number, offset: number) {
+  function moveStep(index: number, offset: -1 | 1) {
     const target = index + offset;
     const reordered = [...steps];
     [reordered[index], reordered[target]] = [reordered[target], reordered[index]];
+    focusAfterEdit.current = { index: target, move: offset };
     setSteps(reordered);
     setMessage(`Moved ${activitiesById.get(steps[index])?.title ?? 'activity'} to step ${target + 1}.`);
   }
@@ -185,7 +198,7 @@ function CustomPathwayForm({ learner, pathway, initialTitle, initialSteps }: {
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <div className="learn-card space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 id="pathway-draft" tabIndex={-1} className="scroll-mt-24 font-display text-xl font-bold">Your pathway</h2>
+            <h2 id="pathway-draft" ref={draftHeading} tabIndex={-1} className="scroll-mt-24 font-display text-xl font-bold">Your pathway</h2>
             <a href="#pathway-activities" className="text-sm font-semibold text-teal-800 underline underline-offset-4">Find activities to add</a>
           </div>
           <form onSubmit={save} className="space-y-4">
@@ -196,20 +209,21 @@ function CustomPathwayForm({ learner, pathway, initialTitle, initialSteps }: {
                   className="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-normal" />
               </label>
               {steps.length ? (
-                <ol className="list-decimal space-y-2 pl-6 marker:font-bold">
+                <ol ref={draftSteps} className="list-decimal space-y-2 pl-6 marker:font-bold">
                   {steps.map((id, index) => {
                     const label = activitiesById.get(id)?.title ?? 'Unavailable activity';
                     return (
-                      <li key={id} className="rounded-xl border border-slate-200 p-3">
+                      <li key={id} tabIndex={-1} className="scroll-mt-24 rounded-xl border border-slate-200 p-3">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="min-w-0 break-words text-sm font-semibold">{label}</span>
                           <div className="flex flex-wrap gap-1">
-                            <button type="button" className="learn-primary" aria-label={`Move ${label} up`}
+                            <button type="button" className="learn-primary min-h-10 min-w-10 justify-center" aria-label={`Move ${label} up`} data-move={-1}
                               disabled={index === 0} onClick={() => moveStep(index, -1)}><ArrowUp size={14} /></button>
-                            <button type="button" className="learn-primary" aria-label={`Move ${label} down`}
+                            <button type="button" className="learn-primary min-h-10 min-w-10 justify-center" aria-label={`Move ${label} down`} data-move={1}
                               disabled={index === steps.length - 1} onClick={() => moveStep(index, 1)}><ArrowDown size={14} /></button>
-                            <button type="button" className="learn-primary" aria-label={`Remove ${label}`}
+                            <button type="button" className="learn-primary min-h-10 min-w-10 justify-center" aria-label={`Remove ${label}`}
                               onClick={() => {
+                                focusAfterEdit.current = { index: Math.min(index, steps.length - 2) };
                                 setSteps(steps.filter(stepId => stepId !== id));
                                 setMessage(`Removed ${label}.`);
                               }}><Trash2 size={14} /></button>
