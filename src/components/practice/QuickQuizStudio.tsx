@@ -153,7 +153,7 @@ export function QuickQuizStudio({
             aria-pressed={selectedPhase === 'all'}
             className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors cursor-pointer ${
               selectedPhase === 'all'
-                ? 'bg-[#E85D4A] text-white shadow-sm'
+                ? 'bg-rose-800 text-white shadow-sm'
                 : 'bg-white text-slate-700 border border-slate-200 hover:bg-amber-50 hover:border-amber-300'
             }`}
           >
@@ -209,7 +209,7 @@ export function QuickQuizStudio({
                     )}
                   </div>
 
-                  <h3 className="mt-3 text-lg font-bold text-slate-900 group-hover:text-[#E85D4A] transition-colors">
+                  <h3 className="mt-3 text-lg font-bold text-slate-900 group-hover:text-rose-800 transition-colors">
                     {pack.title}
                   </h3>
 
@@ -229,7 +229,7 @@ export function QuickQuizStudio({
                   <button
                     type="button"
                     onClick={() => startQuiz(pack)}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#2A9D8F] px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#238276] focus:outline-none focus:ring-2 focus:ring-[#2A9D8F] focus:ring-offset-2 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-teal-800 px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-teal-900 focus:outline-none focus:ring-2 focus:ring-[#2A9D8F] focus:ring-offset-2 cursor-pointer"
                   >
                     {completed ? 'Play Again' : 'Start Quiz'}
                     <ArrowRight className="h-4 w-4" />
@@ -299,7 +299,7 @@ export function QuickQuizStudio({
 
         {/* Score Readout */}
         <div className="mt-5 inline-flex flex-col items-center rounded-2xl bg-[#FDFBF7] border border-amber-200/80 px-8 py-4">
-          <span className="text-4xl font-extrabold text-[#E85D4A]">
+          <span className="text-4xl font-extrabold text-rose-800">
             {percentage}%
           </span>
           <span className="mt-1 text-sm font-semibold text-slate-600">
@@ -324,7 +324,7 @@ export function QuickQuizStudio({
             <button
               type="button"
               onClick={() => startQuiz(activePack, missedQuestions)}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#E85D4A] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#d34c3a] focus:outline-none focus:ring-2 focus:ring-[#E85D4A] focus:ring-offset-2 cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-xl bg-rose-800 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-rose-900 focus:outline-none focus:ring-2 focus:ring-[#E85D4A] focus:ring-offset-2 cursor-pointer"
             >
               <RotateCcw className="h-4 w-4" />
               Retry Missed Questions ({missedQuestions.length})
@@ -334,7 +334,7 @@ export function QuickQuizStudio({
           <button
             type="button"
             onClick={() => startQuiz(activePack)}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#2A9D8F] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#238276] focus:outline-none focus:ring-2 focus:ring-[#2A9D8F] focus:ring-offset-2 cursor-pointer"
+            className="inline-flex items-center gap-2 rounded-xl bg-teal-800 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-teal-900 focus:outline-none focus:ring-2 focus:ring-[#2A9D8F] focus:ring-offset-2 cursor-pointer"
           >
             <Sparkles className="h-4 w-4" />
             Play Again
@@ -452,11 +452,11 @@ export function QuickQuizStudio({
               if (isCorrect) {
                 cardStyle =
                   'border-emerald-500 bg-emerald-50 text-emerald-950 ring-1 ring-emerald-500';
-                badgeStyle = 'bg-emerald-600 text-white';
+                badgeStyle = 'bg-emerald-800 text-white';
               } else if (isSelected) {
                 cardStyle =
                   'border-rose-500 bg-rose-50 text-rose-950 ring-1 ring-rose-500';
-                badgeStyle = 'bg-rose-600 text-white';
+                badgeStyle = 'bg-rose-800 text-white';
               } else {
                 cardStyle = 'border-slate-200 bg-slate-50/70 text-slate-400 opacity-75';
                 badgeStyle = 'bg-slate-200 text-slate-500';
@@ -534,7 +534,7 @@ export function QuickQuizStudio({
               <button
                 type="button"
                 onClick={handleNextQuestion}
-                className="shrink-0 inline-flex items-center justify-center gap-2 rounded-xl bg-[#E85D4A] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#d34c3a] focus:outline-none focus:ring-2 focus:ring-[#E85D4A] focus:ring-offset-2 cursor-pointer"
+                className="shrink-0 inline-flex items-center justify-center gap-2 rounded-xl bg-rose-800 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-rose-900 focus:outline-none focus:ring-2 focus:ring-[#E85D4A] focus:ring-offset-2 cursor-pointer"
               >
                 {isLastQuestion ? 'See Results' : 'Next Question'}
                 <ArrowRight className="h-4 w-4" />
