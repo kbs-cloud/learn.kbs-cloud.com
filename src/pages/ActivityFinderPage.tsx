@@ -14,7 +14,8 @@ export function ActivityFinderPage() {
         <Link to="/practice-sets" className="learn-primary">Manage practice sets</Link>
       </div>
       <div className="learn-card">
-        <ActivityFinder activities={getActivities([...sets, ...assigned])} rememberFilters />
+        <ActivityFinder activities={getActivities([...sets, ...assigned])} rememberFilters
+          canCreatePathway={learner?.role === 'owner'} />
       </div>
     </section>
   );

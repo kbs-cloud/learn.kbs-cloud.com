@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, CheckCircle2, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ActivityFinder } from '../components/ActivityFinder';
 import { ActivatePathwayButton } from '../components/pathways/ActivatePathwayButton';
 import { AssignPathway } from '../components/pathways/AssignPathway';
@@ -11,6 +11,7 @@ import { PHASE_MAP } from '../data/phases';
 import { useProgress } from '../hooks/useProgress';
 import { removePathway, savePathway, useAccount } from '../profiles/account';
 import type { Profile } from '../profiles/storage';
+import { activityReturn } from '../utils/activityReturn';
 import { pathwayStepLimit, pathwayTitleLimit, type CustomPathway } from '../types/pathways';
 
 const backClass = 'inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-slate-900';
@@ -119,6 +120,9 @@ function CustomPathwayForm({ learner, pathway, initialTitle, initialSteps }: {
   initialSteps: string[];
 }) {
   const navigate = useNavigate();
+  const { state } = useLocation();
+  const source = activityReturn(state, learner);
+  const finderSearch = source && typeof source.to === 'object' ? source.to.search : undefined;
   const { activities, activitiesById, sets } = usePathwayActivities(learner, pathway, true);
   const [title, setTitle] = useState(initialTitle);
   const [steps, setSteps] = useState(initialSteps);
@@ -203,7 +207,9 @@ function CustomPathwayForm({ learner, pathway, initialTitle, initialSteps }: {
 
   return (
     <section className="space-y-5">
-      <Link to={backPath} className={backClass}><ArrowLeft size={16} /> {pathway ? 'Back to pathway' : 'Back to pathways'}</Link>
+      {!source && (
+        <Link to={backPath} className={backClass}><ArrowLeft size={16} /> {pathway ? 'Back to pathway' : 'Back to pathways'}</Link>
+      )}
       <h1 className="font-display text-3xl font-bold">{pathway ? 'Edit pathway' : 'Create a custom pathway'}</h1>
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <div className="learn-card space-y-4">
@@ -290,7 +296,7 @@ function CustomPathwayForm({ learner, pathway, initialTitle, initialSteps }: {
           {steps.length >= pathwayStepLimit && (
             <p role="status" className="text-sm text-slate-600">This pathway has {pathwayStepLimit} activities. Remove one to add another.</p>
           )}
-          <ActivityFinder activities={activities} onSelect={addStep} selectedIds={steps}
+          <ActivityFinder activities={activities} onSelect={addStep} selectedIds={steps} initialSearch={finderSearch}
             selectionDisabled={saving || steps.length >= pathwayStepLimit} />
         </section>
       </div>

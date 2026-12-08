@@ -33,12 +33,16 @@ export function ActivityFinder({
   activities,
   onSelect,
   rememberFilters = false,
+  initialSearch = '',
+  canCreatePathway = false,
   selectedIds = [],
   selectionDisabled = false,
 }: {
   activities: readonly ActivityResource[];
   onSelect?: (activity: ActivityResource) => void;
   rememberFilters?: boolean;
+  initialSearch?: string;
+  canCreatePathway?: boolean;
   selectedIds?: readonly string[];
   selectionDisabled?: boolean;
 }) {
@@ -46,10 +50,10 @@ export function ActivityFinder({
   const [urlParams, setUrlParams] = useSearchParams();
   const { key: locationKey, state } = useLocation();
   const navigationType = useNavigationType();
-  const [localParams, setLocalParams] = useState(() => new URLSearchParams());
+  const [localParams, setLocalParams] = useState(() => new URLSearchParams(initialSearch));
   const params = rememberFilters ? urlParams : localParams;
   const urlQuery = urlParams.get('q') ?? '';
-  const [query, setQuery] = useState(rememberFilters ? urlQuery : '');
+  const [query, setQuery] = useState(() => params.get('q') ?? '');
   const explicitPhase = params.get('phase') ?? '';
   const searchTerms = parseActivitySearch(query);
   const phase = explicitPhase || (searchTerms.phase ? String(searchTerms.phase) : '');
@@ -253,6 +257,13 @@ export function ActivityFinder({
           </Link>
           <p className="mt-1 text-sm text-slate-700">Print the lesson, worksheets, and answer key together.</p>
         </div>
+      )}
+      {canCreatePathway && hasFilters && results.length > 0 && (
+        <Link id={`${finderId}-link-create-pathway`} to="/pathways/custom/new"
+          state={{ activityFinderSearch: `?${resultSearch}`, activityFinderFromId: 'create-pathway' }}
+          className="learn-primary scroll-mt-24">
+          Create a pathway from these results
+        </Link>
       )}
       <ul ref={resultList} className="grid gap-2 sm:grid-cols-2">
         {results.slice(0, limit).map(activity => {
