@@ -120,6 +120,7 @@ export function KidsSudokuWorksheet({ initialPhase }: { initialPhase?: PhaseId }
   };
 
   const handleSizeChange = (nextSize: 4 | 6) => {
+    if (nextSize === size) return;
     setSize(nextSize);
     if (nextSize === 6) {
       setDisplayMode('numbers');
@@ -128,6 +129,7 @@ export function KidsSudokuWorksheet({ initialPhase }: { initialPhase?: PhaseId }
   };
 
   const handleDifficultyChange = (nextDiff: SudokuDifficulty) => {
+    if (nextDiff === difficulty) return;
     setDifficulty(nextDiff);
     startNewPuzzle(size, nextDiff);
   };
@@ -228,7 +230,7 @@ export function KidsSudokuWorksheet({ initialPhase }: { initialPhase?: PhaseId }
               <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500">
                 Grid Size
               </span>
-              <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1">
+              <div className="inline-flex max-w-full flex-wrap rounded-xl border border-slate-200 bg-slate-50 p-1">
                 <button
                   type="button"
                   aria-pressed={size === 4}
@@ -239,7 +241,7 @@ export function KidsSudokuWorksheet({ initialPhase }: { initialPhase?: PhaseId }
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  4×4 (Phases 2–3)
+                  4×4 (K–Grade 2)
                 </button>
                 <button
                   type="button"
@@ -251,7 +253,7 @@ export function KidsSudokuWorksheet({ initialPhase }: { initialPhase?: PhaseId }
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  6×6 (Phases 4–5)
+                  6×6 (Grades 3–6)
                 </button>
               </div>
             </div>
@@ -261,11 +263,12 @@ export function KidsSudokuWorksheet({ initialPhase }: { initialPhase?: PhaseId }
               <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500">
                 Difficulty
               </span>
-              <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1">
+              <div className="inline-flex max-w-full flex-wrap rounded-xl border border-slate-200 bg-slate-50 p-1">
                 {DIFFICULTY_OPTIONS.map((opt) => (
                   <button
                     key={opt.value}
                     type="button"
+                    aria-pressed={difficulty === opt.value}
                     onClick={() => handleDifficultyChange(opt.value)}
                     className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition ${
                       difficulty === opt.value
@@ -285,9 +288,10 @@ export function KidsSudokuWorksheet({ initialPhase }: { initialPhase?: PhaseId }
                 <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500">
                   Display Mode
                 </span>
-                <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1">
+                <div className="inline-flex max-w-full flex-wrap rounded-xl border border-slate-200 bg-slate-50 p-1">
                   <button
                     type="button"
+                    aria-pressed={displayMode === 'numbers'}
                     onClick={() => setDisplayMode('numbers')}
                     className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition ${
                       displayMode === 'numbers'
@@ -300,6 +304,7 @@ export function KidsSudokuWorksheet({ initialPhase }: { initialPhase?: PhaseId }
                   </button>
                   <button
                     type="button"
+                    aria-pressed={displayMode === 'shapes'}
                     onClick={() => setDisplayMode('shapes')}
                     className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition ${
                       displayMode === 'shapes'

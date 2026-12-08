@@ -294,7 +294,7 @@ export function TellingTimeWorksheet({
                 onClick={() => setMode(opt.id)}
                 className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition ${
                   mode === opt.id
-                    ? 'bg-[#2A9D8F] text-white shadow-sm'
+                    ? 'bg-teal-800 text-white shadow-sm'
                     : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                 }`}
               >

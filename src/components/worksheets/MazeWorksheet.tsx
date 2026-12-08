@@ -286,6 +286,7 @@ export function MazeWorksheet({ initialPhase }: { initialPhase?: PhaseId }) {
   const [maze, setMaze] = useState<MazeData>(() => generateMaze(defaultSize));
 
   const handleSizeChange = (nextSize: MazeSize) => {
+    if (nextSize === size) return;
     setSize(nextSize);
     setMaze(generateMaze(nextSize));
   };
