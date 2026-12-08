@@ -13,7 +13,6 @@ import {
   Calculator,
   Scissors,
   Shapes,
-  Sparkles,
 } from 'lucide-react';
 import { CountingCoinsWorksheet } from '../components/worksheets/CountingCoinsWorksheet';
 import { KidsSudokuWorksheet } from '../components/worksheets/KidsSudokuWorksheet';
@@ -193,18 +192,20 @@ export function WorksheetsPage() {
       </div>
     );
   }
-  const initialTab = tab === 'math' || tab === 'flashcards' || tab === 'shapes' ? tab : 'handwriting';
+  const focused = tab === 'math' || tab === 'flashcards' || tab === 'shapes' || tab === 'handwriting';
+  const initialTab = focused ? tab : 'handwriting';
   const focus = mathPracticeTopics[phase].find(({ id }) => id === params.get('focus'))?.id ?? '';
   const deck = FLASHCARD_DECKS.find(({ id }) => id === params.get('deck')) ?? FLASHCARD_DECKS[0];
-  return <WorksheetsStudio key={`${initialTab}:${phase}:${deck.id}:${focus}`} initialTab={initialTab}
-    initialPhase={phase} initialDeckId={deck.id} initialMathFocus={focus} />;
+  return <WorksheetsStudio key={`${initialTab}:${phase}:${deck.id}:${focus}:${focused}`} initialTab={initialTab}
+    initialPhase={phase} initialDeckId={deck.id} initialMathFocus={focus} focused={focused} />;
 }
 
-function WorksheetsStudio({ initialTab, initialPhase, initialDeckId, initialMathFocus }: {
+function WorksheetsStudio({ initialTab, initialPhase, initialDeckId, initialMathFocus, focused }: {
   initialTab: WorksheetTab;
   initialPhase: PhaseId;
   initialDeckId: string;
   initialMathFocus: string;
+  focused: boolean;
 }) {
   const [activeTab, setActiveTab] = useState(initialTab);
 
@@ -306,6 +307,7 @@ function WorksheetsStudio({ initialTab, initialPhase, initialDeckId, initialMath
       icon: Shapes,
     },
   ];
+  const worksheetTitle = activeTab === 'math' ? mathTitle : tabs.find(({ id }) => id === activeTab)?.label;
 
   const matchingLeft: {
     shape: 'circle' | 'square' | 'triangle' | 'star' | 'heart' | 'hexagon';
@@ -334,19 +336,18 @@ function WorksheetsStudio({ initialTab, initialPhase, initialDeckId, initialMath
   return (
     <div className="mx-auto max-w-5xl py-4 sm:px-6 sm:py-8 print:p-0">
       {/* Studio Header & Controls (hidden when printing) */}
-      <div className="no-print mb-8">
+      <div className="no-print mb-6">
+        {focused && (
+          <Link to="/worksheets" className="mb-2 inline-flex items-center gap-2 text-sm font-semibold text-teal-800 underline underline-offset-4">
+            <ArrowLeft size={16} aria-hidden="true" /> All worksheet types
+          </Link>
+        )}
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <div className="mb-1 inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900">
-              <Sparkles className="h-3.5 w-3.5" />
-              Printable Worksheets Studio
-            </div>
             <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">
-              Create &amp; Print Practice Sheets
+              {focused ? worksheetTitle : 'Create & Print Practice Sheets'}
             </h1>
-            <p className="mt-1 text-slate-600">
-              Choose a worksheet type and adjust it for your learner.
-            </p>
+            {!focused && <p className="mt-1 text-slate-600">Choose a worksheet type and adjust it for your learner.</p>}
           </div>
           <button
             type="button"
@@ -358,49 +359,50 @@ function WorksheetsStudio({ initialTab, initialPhase, initialDeckId, initialMath
           </button>
         </div>
 
-        {/* Tab Bar */}
-        <div className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {tabs.map((tab) => {
-            const Icon = tab.icon;
-            const isActive = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex flex-col items-start rounded-xl border p-3.5 text-left transition ${
-                  isActive
-                    ? 'border-slate-900 bg-slate-900 text-white shadow-sm'
-                    : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'
-                }`}
-              >
-                <div className="flex w-full items-center justify-between">
-                  <Icon className="h-4 w-4" />
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
-                      isActive
-                        ? 'bg-white/20 text-white'
-                        : 'bg-slate-100 text-slate-600'
-                    }`}
-                  >
-                    {tab.phaseBadge}
-                  </span>
-                </div>
-                <span className="mt-2 text-sm font-semibold">{tab.label}</span>
-              </button>
-            );
-          })}
-          {worksheetTopics.map(topic => {
-            const { Icon } = topicWorksheets[topic.tab];
-            return (
-              <Link key={topic.tab} to={worksheetTopicHref(topic.tab)}
-                className="flex min-w-0 flex-col items-start rounded-xl border border-slate-200 bg-white p-3.5 text-left text-slate-700 transition hover:border-slate-300 hover:bg-slate-50">
-                <Icon size={16} aria-hidden="true" />
-                <span className="mt-2 text-sm font-semibold">{topic.title}</span>
-              </Link>
-            );
-          })}
-        </div>
+        {!focused && (
+          <div className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {tabs.map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`flex flex-col items-start rounded-xl border p-3.5 text-left transition ${
+                    isActive
+                      ? 'border-slate-900 bg-slate-900 text-white shadow-sm'
+                      : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'
+                  }`}
+                >
+                  <div className="flex w-full items-center justify-between">
+                    <Icon className="h-4 w-4" />
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                        isActive
+                          ? 'bg-white/20 text-white'
+                          : 'bg-slate-100 text-slate-600'
+                      }`}
+                    >
+                      {tab.phaseBadge}
+                    </span>
+                  </div>
+                  <span className="mt-2 text-sm font-semibold">{tab.label}</span>
+                </button>
+              );
+            })}
+            {worksheetTopics.map(topic => {
+              const { Icon } = topicWorksheets[topic.tab];
+              return (
+                <Link key={topic.tab} to={worksheetTopicHref(topic.tab)}
+                  className="flex min-w-0 flex-col items-start rounded-xl border border-slate-200 bg-white p-3.5 text-left text-slate-700 transition hover:border-slate-300 hover:bg-slate-50">
+                  <Icon size={16} aria-hidden="true" />
+                  <span className="mt-2 text-sm font-semibold">{topic.title}</span>
+                </Link>
+              );
+            })}
+          </div>
+        )}
 
         {/* Tab-Specific Controls */}
         <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -675,10 +677,12 @@ function WorksheetsStudio({ initialTab, initialPhase, initialDeckId, initialMath
         {/* TAB 2: MATH PRACTICE */}
         {activeTab === 'math' && (
           <div>
-            <PrintableSheetHeader
-              title={mathTitle}
-              subtitle={`${PHASE_MAP[mathPhase].gradeRange} · ${mathCount} problems`}
-            />
+            <div className={focused ? 'hidden print-only' : undefined}>
+              <PrintableSheetHeader
+                title={mathTitle}
+                subtitle={`${PHASE_MAP[mathPhase].gradeRange} · ${mathCount} problems`}
+              />
+            </div>
 
             <div
               className={`grid gap-4 ${
