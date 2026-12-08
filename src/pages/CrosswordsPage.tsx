@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   CheckCircle2,
@@ -18,6 +18,7 @@ import { generateCrossword } from '../utils/crosswordGenerator';
 
 type Direction = 'across' | 'down';
 const oppositeDirection = { across: 'down', down: 'across' } as const;
+const printCellClass = 'print:h-[var(--crossword-print-cell)] print:w-[var(--crossword-print-cell)]';
 
 export function CrosswordsPage() {
   const [params] = useSearchParams();
@@ -102,6 +103,13 @@ function CrosswordsStudio({ initialPackId, linked }: { initialPackId: string; li
   );
   const firstRow = crossword.grid.findIndex(row => row.some(Boolean));
   const firstColumn = crossword.grid[firstRow]?.findIndex(Boolean) ?? -1;
+  const printCellSize = Math.min(28, 600 / Math.max(1, crossword.cols, crossword.rows));
+  const gridStyle = {
+    gridTemplateColumns: `repeat(${crossword.cols}, minmax(0, 1fr))`,
+    '--crossword-print-cell': `${printCellSize}px`,
+    '--crossword-print-letter': `${Math.min(12, printCellSize * 0.65)}px`,
+    '--crossword-print-number': `${Math.min(8, printCellSize * 0.4)}px`,
+  } as CSSProperties;
 
   function resetBoard() {
     setInputs({});
@@ -546,14 +554,12 @@ function CrosswordsStudio({ initialPackId, linked }: { initialPackId: string; li
 
         <div className="grid gap-8 lg:grid-cols-[auto_1fr] items-start">
           {/* Crossword Grid */}
-          <div className="flex overflow-x-auto">
+          <div className="flex overflow-x-auto print:overflow-visible">
             <div
-              className="mx-auto inline-grid shrink-0 gap-0.5 rounded-lg bg-slate-900 p-1"
+              className="mx-auto inline-grid shrink-0 gap-0.5 rounded-lg bg-slate-900 p-1 print:gap-0"
               role="group"
               aria-label="Crossword grid"
-              style={{
-                gridTemplateColumns: `repeat(${crossword.cols}, minmax(0, 1fr))`,
-              }}
+              style={gridStyle}
             >
               {crossword.grid.map((row, r) =>
                 row.map((letter, c) => {
@@ -562,7 +568,7 @@ function CrosswordsStudio({ initialPackId, linked }: { initialPackId: string; li
                     return (
                       <div
                         key={key}
-                        className="h-8 w-8 sm:h-9 sm:w-9 bg-slate-900"
+                        className={`h-8 w-8 bg-slate-900 sm:h-9 sm:w-9 ${printCellClass}`}
                       />
                     );
                   }
@@ -576,7 +582,7 @@ function CrosswordsStudio({ initialPackId, linked }: { initialPackId: string; li
                   return (
                     <div
                       key={key}
-                      className={`relative flex h-8 w-8 cursor-pointer items-center justify-center bg-white sm:h-9 sm:w-9 print:bg-white print:ring-0 ${
+                      className={`relative flex h-8 w-8 cursor-pointer items-center justify-center bg-white sm:h-9 sm:w-9 print:border-[0.5px] print:border-slate-400 print:bg-white print:ring-0 ${printCellClass} ${
                         isSelected
                           ? 'ring-2 ring-inset ring-amber-500 bg-amber-50'
                           : status === 'correct'
@@ -587,7 +593,7 @@ function CrosswordsStudio({ initialPackId, linked }: { initialPackId: string; li
                       }`}
                     >
                       {num !== null && (
-                        <span className="absolute top-0.5 left-0.5 text-[9px] font-bold leading-none text-slate-600 pointer-events-none">
+                        <span className="pointer-events-none absolute top-0.5 left-0.5 text-[9px] font-bold leading-none text-slate-600 print:text-[length:var(--crossword-print-number)]">
                           {num}
                         </span>
                       )}
@@ -684,27 +690,25 @@ function CrosswordsStudio({ initialPackId, linked }: { initialPackId: string; li
 
           <div className="flex justify-center">
             <div
-              className="inline-grid gap-0.5 bg-slate-900 p-1"
-              style={{
-                gridTemplateColumns: `repeat(${crossword.cols}, minmax(0, 1fr))`,
-              }}
+              className="inline-grid gap-0.5 bg-slate-900 p-1 print:gap-0"
+              style={gridStyle}
             >
               {crossword.grid.map((row, r) =>
                 row.map((letter, c) =>
                   letter ? (
                     <div
                       key={`ak-${r}-${c}`}
-                      className="relative h-7 w-7 bg-white flex items-center justify-center font-display text-xs font-bold text-slate-900"
+                      className={`relative flex h-7 w-7 items-center justify-center bg-white font-display text-xs font-bold text-slate-900 print:border-[0.5px] print:border-slate-400 print:text-[length:var(--crossword-print-letter)] ${printCellClass}`}
                     >
                       {crossword.cellNumbers[r][c] !== null && (
-                        <span className="absolute top-0.5 left-0.5 text-[8px] text-slate-500 leading-none">
+                        <span className="absolute top-0.5 left-0.5 text-[8px] leading-none text-slate-500 print:text-[length:var(--crossword-print-number)]">
                           {crossword.cellNumbers[r][c]}
                         </span>
                       )}
                       {letter}
                     </div>
                   ) : (
-                    <div key={`ak-${r}-${c}`} className="h-7 w-7 bg-slate-900" />
+                    <div key={`ak-${r}-${c}`} className={`h-7 w-7 bg-slate-900 ${printCellClass}`} />
                   ),
                 ),
               )}
