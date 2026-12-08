@@ -17,10 +17,14 @@ export function ActivityFinder({
   activities,
   onSelect,
   rememberFilters = false,
+  selectedIds = [],
+  selectionDisabled = false,
 }: {
   activities: readonly ActivityResource[];
   onSelect?: (activity: ActivityResource) => void;
   rememberFilters?: boolean;
+  selectedIds?: readonly string[];
+  selectionDisabled?: boolean;
 }) {
   const [urlParams, setUrlParams] = useSearchParams();
   const { search } = useLocation();
@@ -142,26 +146,33 @@ export function ActivityFinder({
         </div>
       )}
       <ul className="grid gap-2 sm:grid-cols-2">
-        {results.slice(0, limit).map((activity) => (
-          <li key={activity.id} className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 p-3">
-            <div className="min-w-0">
-              {onSelect ? <p className="break-words font-semibold text-slate-900">{activity.title}</p> : (
-                <Link to={activity.href} state={rememberFilters ? { activityFinderSearch: search } : undefined}
-                  className="break-words font-semibold text-teal-900 underline decoration-teal-500/50 underline-offset-2 hover:decoration-teal-700">
-                  {activity.title}
-                </Link>
+        {results.slice(0, limit).map(activity => {
+          const added = selectedIds.includes(activity.id);
+          return (
+            <li key={activity.id} className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 p-3">
+              <div className="min-w-0">
+                {onSelect ? <p className="break-words font-semibold text-slate-900">{activity.title}</p> : (
+                  <Link to={activity.href} state={rememberFilters ? { activityFinderSearch: search } : undefined}
+                    className="break-words font-semibold text-teal-900 underline decoration-teal-500/50 underline-offset-2 hover:decoration-teal-700">
+                    {activity.title}
+                  </Link>
+                )}
+                <p className="text-xs text-slate-600">
+                  {kinds[activity.kind]}{activity.phase && ` · ${PHASE_MAP[activity.phase].gradeRange}`}{activity.printable ? ' · Printable' : ' · On-screen'}
+                </p>
+              </div>
+              {onSelect && (
+                <button type="button"
+                  className={`learn-primary ${added ? 'cursor-default text-teal-800' : ''}`}
+                  aria-label={`${added ? 'Added' : 'Add'} ${activity.title}`}
+                  aria-disabled={added || undefined} disabled={selectionDisabled}
+                  onClick={() => { if (!added) onSelect(activity); }}>
+                  {added ? 'Added' : 'Add'}
+                </button>
               )}
-              <p className="text-xs text-slate-600">
-                {kinds[activity.kind]}{activity.phase && ` · ${PHASE_MAP[activity.phase].gradeRange}`}{activity.printable ? ' · Printable' : ' · On-screen'}
-              </p>
-            </div>
-            {onSelect && (
-              <button type="button" className="learn-primary" onClick={() => onSelect(activity)} aria-label={`Add ${activity.title}`}>
-                Add
-              </button>
-            )}
-          </li>
-        ))}
+            </li>
+          );
+        })}
       </ul>
       {results.length > limit && (
         <button type="button" className="learn-primary" onClick={() => setFilter('limit', String(limit + pageSize))}>Show more activities</button>

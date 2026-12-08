@@ -182,6 +182,10 @@ function CustomPathwayForm({ learner, pathway, initialTitle, initialSteps }: {
       <h1 className="font-display text-3xl font-bold">{pathway ? 'Edit pathway' : 'Create a custom pathway'}</h1>
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <div className="learn-card space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="pathway-draft" tabIndex={-1} className="scroll-mt-24 font-display text-xl font-bold">Your pathway</h2>
+            <a href="#pathway-activities" className="text-sm font-semibold text-teal-800 underline underline-offset-4">Find activities to add</a>
+          </div>
           <form onSubmit={save} className="space-y-4">
             <fieldset disabled={saving} className="min-w-0 space-y-4">
               <label className="block space-y-1 text-sm font-bold">
@@ -248,7 +252,21 @@ function CustomPathwayForm({ learner, pathway, initialTitle, initialSteps }: {
           {error && <p role="alert" className="text-sm font-semibold text-red-800">{error}</p>}
           <p role="status" className="text-sm text-teal-800">{saving ? 'Saving…' : message}</p>
         </div>
-        <ActivityFinder activities={activities} onSelect={addStep} />
+        <section aria-labelledby="pathway-activities" className="min-w-0 space-y-3">
+          <div className="sticky top-18 z-10 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-[#FDFBF7] px-3 py-2 lg:static">
+            <h2 id="pathway-activities" tabIndex={-1} className="scroll-mt-24 font-display text-xl font-bold">Add activities</h2>
+            {steps.length > 0 && (
+              <a href="#pathway-draft" className="text-sm font-semibold text-teal-800 underline underline-offset-4">
+                Review {steps.length} {steps.length === 1 ? 'activity' : 'activities'}
+              </a>
+            )}
+          </div>
+          {steps.length >= pathwayStepLimit && (
+            <p role="status" className="text-sm text-slate-600">This pathway has {pathwayStepLimit} activities. Remove one to add another.</p>
+          )}
+          <ActivityFinder activities={activities} onSelect={addStep} selectedIds={steps}
+            selectionDisabled={saving || steps.length >= pathwayStepLimit} />
+        </section>
       </div>
     </section>
   );
