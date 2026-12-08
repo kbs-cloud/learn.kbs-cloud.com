@@ -17,6 +17,7 @@ const kindQueries: Record<ActivityResource['kind'], string> = {
 };
 const pageSize = 12;
 const field = 'mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm';
+const mathSkills = ['Counting', 'Shapes', 'Addition', 'Subtraction', 'Multiplication', 'Division', 'Fractions', 'Order of Operations'];
 
 export function ActivityFinder({
   activities,
@@ -90,14 +91,18 @@ export function ActivityFinder({
     gradeInput.current?.focus();
   }
   const skills = [...new Set(activities.flatMap((activity) => activity.skills))].sort((a, b) => a.localeCompare(b));
-  const matches = activities.filter((activity) => {
-    if (skill && !activity.skills.includes(skill)) return false;
+  const matchingActivities = activities.filter((activity) => {
     if (kind && activity.kind !== kind) return false;
     if (printable && !activity.printable) return false;
     const text = [activity.title, kinds[activity.kind], kindQueries[activity.kind], ...activity.skills, activity.searchText].join(' ').toLowerCase();
     return searchGrade.tokens.every(word => text.includes(word));
   });
+  const matches = skill ? matchingActivities.filter(activity => activity.skills.includes(skill)) : matchingActivities;
   const results = phase ? matches.filter(activity => String(activity.phase) === phase) : matches;
+  const mathShortcuts = !onSelect && phase && (skill === 'Math & Logic' || mathSkills.includes(skill))
+    ? mathSkills.filter(topic => matchingActivities.some(activity =>
+        String(activity.phase) === phase && activity.skills.includes('Math & Logic') && activity.skills.includes(topic)))
+    : [];
   const gradeSuggestions = phase && !results.length
     ? PHASES.filter(({ id }) => matches.some(activity => activity.phase === id))
     : [];
@@ -127,6 +132,20 @@ export function ActivityFinder({
           </select>
         </label>
       </div>
+      {mathShortcuts.length > 0 && (
+        <div role="group" aria-labelledby="math-skill-choices" className="flex flex-wrap items-center gap-2">
+          <p id="math-skill-choices" className="text-sm font-semibold text-slate-800">Practice a math skill</p>
+          {['Math & Logic', ...mathShortcuts].map(topic => (
+            <button type="button" key={topic} aria-pressed={skill === topic}
+              onClick={() => setFilter('skill', topic)}
+              className={`rounded-full border px-3 py-1.5 text-sm font-semibold ${skill === topic
+                ? 'border-teal-800 bg-teal-800 text-white'
+                : 'border-slate-300 text-teal-800 hover:bg-teal-50'}`}>
+              {topic === 'Math & Logic' ? 'All math' : topic}
+            </button>
+          ))}
+        </div>
+      )}
       <details open={moreOpen} onToggle={event => setMoreOpen(event.currentTarget.open)}
         className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
         <summary className="cursor-pointer text-sm font-semibold text-teal-900">
