@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -69,11 +69,17 @@ export function WordScrambleLab({
   const solvedFeedback = useRef<HTMLDivElement>(null);
   const focusOnUpdate = useRef<'word' | 'feedback' | 'summary' | null>(null);
   const feedbackId = useId();
+  const letterHelpId = useId();
+  const focusedPackId = focusedPack?.id;
 
   const { isCompleted, markComplete } = useProgress();
 
   const speechAvailable =
     typeof window !== 'undefined' && 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+
+  useEffect(() => {
+    if (focusedPackId) wordHeading.current?.focus({ preventScroll: true });
+  }, [focusedPackId]);
 
   useLayoutEffect(() => {
     const nextFocus = focusOnUpdate.current;
@@ -196,6 +202,7 @@ export function WordScrambleLab({
       const nextPlaced = placedTileIndices.filter((_, idx) => idx !== slotIdx);
       setPlacedTileIndices(nextPlaced);
       setAttemptError(false);
+      wordHeading.current?.focus({ preventScroll: true });
     },
     [wordSolved, placedTileIndices],
   );
@@ -204,6 +211,7 @@ export function WordScrambleLab({
     if (wordSolved) return;
     setPlacedTileIndices([]);
     setAttemptError(false);
+    wordHeading.current?.focus({ preventScroll: true });
   }, [wordSolved]);
 
   const handleNextWord = useCallback(() => {
@@ -272,55 +280,36 @@ export function WordScrambleLab({
     evaluatePlacement,
   ]);
 
-  // Keyboard support: A-Z, Backspace, Enter
-  useEffect(() => {
-    if (!selectedPack || packComplete) return;
+  function handlePuzzleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (packComplete || event.defaultPrevented || event.nativeEvent.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+    const target = event.target instanceof HTMLElement ? event.target : null;
+    if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
 
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
-      const target = e.target instanceof HTMLElement ? e.target : null;
-      if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
-
-      if (e.key === 'Enter') {
-        if (wordSolved && !target?.closest('button, a, [role="button"]')) {
-          e.preventDefault();
-          handleNextWord();
-        }
-        return;
+    if (event.key === 'Enter') {
+      if (wordSolved && !target?.closest('button, a, [role="button"]')) {
+        event.preventDefault();
+        handleNextWord();
       }
+      return;
+    }
 
-      if (e.key === 'Backspace') {
-        if (!wordSolved && placedTileIndices.length > 0) {
-          e.preventDefault();
-          setPlacedTileIndices((prev) => prev.slice(0, -1));
-          setAttemptError(false);
-        }
-        return;
+    if (event.key === 'Backspace' && !wordSolved && placedTileIndices.length > 0) {
+      event.preventDefault();
+      setPlacedTileIndices(prev => prev.slice(0, -1));
+      setAttemptError(false);
+      return;
+    }
+
+    if (/^[a-zA-Z]$/.test(event.key) && !wordSolved) {
+      const letter = event.key.toUpperCase();
+      const availableIdx = scrambledLetters.findIndex((tile, index) => tile === letter && !placedTileIndices.includes(index));
+      if (availableIdx !== -1) {
+        event.preventDefault();
+        wordHeading.current?.focus({ preventScroll: true });
+        handlePlaceTile(availableIdx);
       }
-
-      if (/^[a-zA-Z]$/.test(e.key) && !wordSolved) {
-        const letter = e.key.toUpperCase();
-        const availableIdx = scrambledLetters.findIndex(
-          (ch, idx) => ch === letter && !placedTileIndices.includes(idx),
-        );
-        if (availableIdx !== -1) {
-          e.preventDefault();
-          handlePlaceTile(availableIdx);
-        }
-      }
-    };
-
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [
-    selectedPack,
-    packComplete,
-    wordSolved,
-    placedTileIndices,
-    scrambledLetters,
-    handleNextWord,
-    handlePlaceTile,
-  ]);
+    }
+  }
 
   useEffect(() => {
     return () => stopSpeech();
@@ -427,7 +416,7 @@ export function WordScrambleLab({
   );
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5" onKeyDown={handlePuzzleKeyDown}>
       {/* Top Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         {!focusedPack && <button
@@ -529,7 +518,8 @@ export function WordScrambleLab({
           <div className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm space-y-6">
             {/* Word Counter & Audio Controls */}
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h3 ref={wordHeading} tabIndex={-1} className="scroll-mt-24 rounded-full bg-slate-100 px-3 py-1 text-xs font-bold uppercase tracking-wider text-slate-600">
+              <h3 ref={wordHeading} tabIndex={-1} aria-describedby={letterHelpId}
+                className="scroll-mt-24 rounded-full bg-slate-100 px-3 py-1 text-xs font-bold uppercase tracking-wider text-slate-600">
                 Word {wordIndex + 1} of {selectedPack.words.length}
               </h3>
 
@@ -568,7 +558,7 @@ export function WordScrambleLab({
 
             {/* Answer Slots */}
             <div className="space-y-2">
-              <p className="text-center text-xs font-semibold uppercase tracking-wider text-slate-400">
+              <p id={letterHelpId} className="text-center text-xs font-semibold uppercase tracking-wider text-slate-600">
                 Tap tiles or type letters to spell the word
               </p>
               <div
@@ -639,7 +629,10 @@ export function WordScrambleLab({
                     key={`${tileIdx}-${letter}`}
                     type="button"
                     disabled={isUsed || wordSolved}
-                    onClick={() => handlePlaceTile(tileIdx)}
+                    onClick={() => {
+                      wordHeading.current?.focus({ preventScroll: true });
+                      handlePlaceTile(tileIdx);
+                    }}
                     aria-label={`Letter ${letter}`}
                     className={`w-11 h-12 sm:w-12 sm:h-14 rounded-xl text-lg sm:text-xl font-extrabold border-2 transition ${
                       isUsed
