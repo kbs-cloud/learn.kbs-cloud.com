@@ -378,12 +378,13 @@ function CrosswordsStudio({ initialPackId, linked }: { initialPackId: string; li
                   </button>
                 </div>
 
-                <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+                <div className="space-y-3 sm:max-h-60 sm:overflow-y-auto sm:pr-1">
                   {customEntries.map((entry, idx) => (
-                    <div key={idx} className="flex gap-2 items-center">
+                    <div key={idx} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto]">
                       <input
                         type="text"
                         value={entry.word}
+                        aria-label={`Word ${idx + 1}`}
                         placeholder="WORD"
                         onChange={(e) => {
                           const val = e.target.value;
@@ -394,11 +395,12 @@ function CrosswordsStudio({ initialPackId, linked }: { initialPackId: string; li
                           );
                           resetBoard();
                         }}
-                        className="w-36 rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm font-mono uppercase"
+                        className="min-w-0 rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm font-mono uppercase"
                       />
                       <input
                         type="text"
                         value={entry.clue}
+                        aria-label={`Clue ${idx + 1}`}
                         placeholder="Clue description..."
                         onChange={(e) => {
                           const val = e.target.value;
@@ -408,7 +410,7 @@ function CrosswordsStudio({ initialPackId, linked }: { initialPackId: string; li
                             ),
                           );
                         }}
-                        className="flex-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm"
+                        className="min-w-0 rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm"
                       />
                       <button
                         type="button"
@@ -416,8 +418,8 @@ function CrosswordsStudio({ initialPackId, linked }: { initialPackId: string; li
                           setCustomEntries(prev => prev.filter((_, i) => i !== idx));
                           resetBoard();
                         }}
-                        className="p-1.5 text-slate-400 hover:text-rose-600"
-                        aria-label="Remove word"
+                        className="col-start-2 row-span-2 row-start-1 grid min-h-11 min-w-11 place-items-center rounded-lg text-slate-600 hover:text-rose-700 sm:col-start-3 sm:row-span-1"
+                        aria-label={`Remove word ${idx + 1}`}
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>

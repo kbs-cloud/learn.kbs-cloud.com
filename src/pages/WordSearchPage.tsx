@@ -378,10 +378,11 @@ function WordSearchStudio({ initialPackId, linked }: { initialPackId: string; li
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+                    <label htmlFor="word-search-words" className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
                       Words (one per line or comma-separated)
                     </label>
                     <textarea
+                      id="word-search-words"
                       rows={5}
                       value={customWordsText}
                       onChange={(e) => {
@@ -395,10 +396,11 @@ function WordSearchStudio({ initialPackId, linked }: { initialPackId: string; li
 
                 <div className="space-y-3">
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
-                      Grid Size: {customSize}×{customSize}
+                    <label htmlFor="word-search-grid-size" className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+                      Grid size
                     </label>
                     <select
+                      id="word-search-grid-size"
                       value={customSize}
                       onChange={(e) => {
                         setCustomSize(Number(e.target.value));
