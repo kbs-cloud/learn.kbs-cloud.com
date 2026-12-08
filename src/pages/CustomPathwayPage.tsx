@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowLeft, ArrowUp, CheckCircle2, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, CheckCircle2, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ActivityFinder } from '../components/ActivityFinder';
@@ -32,6 +32,8 @@ export function CustomPathwayPage() {
     return { id, activity, completionId, completed: isCompleted(completionId) };
   });
   const completedCount = rows.filter(row => row.completed).length;
+  const nextActivity = rows.find(row => !row.completed && row.activity)?.activity;
+  const activityState = { customPathwayId: pathway.id };
 
   return (
     <section className="max-w-3xl space-y-5">
@@ -43,6 +45,14 @@ export function CustomPathwayPage() {
         </p>}
         <p className="text-sm font-semibold text-teal-800">{completedCount} of {rows.length} steps complete</p>
       </div>
+      {nextActivity && (
+        <div className="no-print flex flex-wrap items-center gap-x-3 gap-y-2">
+          <Link to={nextActivity.href} state={activityState} aria-describedby="pathway-next-activity" className={primaryClass}>
+            Open next activity <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+          <p id="pathway-next-activity" className="min-w-0 text-sm text-slate-700">{nextActivity.title}</p>
+        </div>
+      )}
       {learner?.role === 'owner' && (
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-3">
@@ -60,7 +70,7 @@ export function CustomPathwayPage() {
               <>
                 {activity.phase && <p className="text-sm text-slate-600">{PHASE_MAP[activity.phase].gradeRange}</p>}
                 <h2 className="text-xl font-bold break-words">
-                  <Link to={activity.href} state={{ customPathwayId: pathway.id }}
+                  <Link to={activity.href} state={activityState}
                     className="underline decoration-teal-700/40 underline-offset-4 hover:decoration-teal-700">
                     {activity.title}
                   </Link>
