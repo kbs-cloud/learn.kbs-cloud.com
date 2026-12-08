@@ -35,6 +35,10 @@ export function MyNextActivity({ fallback = null, heading: Heading = 'h2' }: {
 
   const remaining = activities.filter(activity => !isCompleted(activity.id));
   const next = remaining.find(activity => activity.href);
+  const allComplete = remaining.length === 0;
+  const review = allComplete ? activities.find(activity => activity.href) : undefined;
+  const launch = next ?? review;
+  const reviewLabel = review === activities[0] ? 'Review from the first activity' : 'Review from the first available activity';
   const earlierUnavailable = next ? remaining.indexOf(next) : 0;
 
   return (
@@ -44,17 +48,18 @@ export function MyNextActivity({ fallback = null, heading: Heading = 'h2' }: {
         <p className="text-sm text-slate-600">{pathway.title}</p>
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        {next?.href ? (
-          <Link to={next.href} state={next.state}
-            className="inline-flex items-center gap-2 rounded-xl bg-teal-800 px-4 py-2 text-sm font-bold text-white hover:bg-teal-900">
-            {next.title} <ArrowRight size={16} aria-hidden="true" />
-          </Link>
-        ) : remaining.length > 0 ? (
-          <p className="text-sm text-slate-700">The remaining activities are unavailable.</p>
-        ) : (
+        {allComplete && (
           <p className="inline-flex items-center gap-2 text-sm font-semibold text-teal-800">
             <CheckCircle2 size={16} aria-hidden="true" /> All steps complete
           </p>
+        )}
+        {launch?.href ? (
+          <Link to={launch.href} state={launch.state}
+            className="inline-flex items-center gap-2 rounded-xl bg-teal-800 px-4 py-2 text-sm font-bold text-white hover:bg-teal-900">
+            {review ? reviewLabel : launch.title} <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+        ) : !allComplete && (
+          <p className="text-sm text-slate-700">The remaining activities are unavailable.</p>
         )}
         <Link to={path} className="text-sm font-semibold text-teal-800 underline underline-offset-4">View full pathway</Link>
       </div>
