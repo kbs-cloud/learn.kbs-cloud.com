@@ -189,7 +189,8 @@ export function WorksheetsPage() {
     return (
       <div className="mx-auto max-w-5xl space-y-4">
         <header className="no-print space-y-2">
-          <Link to="/worksheets" className="inline-flex items-center gap-2 text-sm font-semibold text-teal-800 underline underline-offset-4">
+          <Link to={selectedPhase ? `/worksheets?phase=${selectedPhase}` : '/worksheets'}
+            className="inline-flex items-center gap-2 text-sm font-semibold text-teal-800 underline underline-offset-4">
             <ArrowLeft size={16} aria-hidden="true" /> All worksheet types
           </Link>
           <h1 className="font-display text-3xl font-bold text-slate-900">{topic.title}</h1>
@@ -347,7 +348,8 @@ function WorksheetsStudio({ initialTab, initialPhase, initialDeckId, initialMath
       {/* Studio Header & Controls (hidden when printing) */}
       <div className="no-print mb-6">
         {focused && (
-          <Link to="/worksheets" className="mb-2 inline-flex items-center gap-2 text-sm font-semibold text-teal-800 underline underline-offset-4">
+          <Link to={activeTab === 'math' ? `/worksheets?phase=${mathPhase}` : '/worksheets'}
+            className="mb-2 inline-flex items-center gap-2 text-sm font-semibold text-teal-800 underline underline-offset-4">
             <ArrowLeft size={16} aria-hidden="true" /> All worksheet types
           </Link>
         )}
@@ -392,7 +394,8 @@ function WorksheetsStudio({ initialTab, initialPhase, initialDeckId, initialMath
             {worksheetTopics.map(topic => {
               const { Icon } = topicWorksheets[topic.tab];
               return (
-                <Link key={topic.tab} to={worksheetTopicHref(topic.tab)}
+                <Link key={topic.tab} to={worksheetTopicHref(topic.tab,
+                  activeTab === 'math' && topic.phases.includes(mathPhase) ? mathPhase : undefined)}
                   className="flex min-w-0 flex-col items-start rounded-xl border border-slate-200 bg-white p-3.5 text-left text-slate-700 transition hover:border-slate-300 hover:bg-slate-50">
                   <Icon size={16} aria-hidden="true" />
                   <span className="mt-2 text-sm font-semibold">{topic.title}</span>
