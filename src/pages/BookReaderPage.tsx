@@ -342,6 +342,7 @@ export function BookReaderPage() {
         {!hasActivityReturn && (
           <Link
             to={pathway ? `/pathways/${pathway.id}` : { pathname: '/books', search: librarySearch }}
+            state={state?.bookLibrarySlug === book.slug ? { focusBook: book.slug } : undefined}
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-slate-900"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />

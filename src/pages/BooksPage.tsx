@@ -25,7 +25,7 @@ const CATEGORIES: BookCategory[] = [
 
 export function BooksPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const { key: locationKey } = useLocation();
+  const { key: locationKey, state } = useLocation();
   const navigationType = useNavigationType();
   const phaseFilter = PHASES.find(({ id }) => String(id) === searchParams.get('phase'))?.id;
   const categoryFilter = CATEGORIES.find((category) => category === searchParams.get('topic'));
@@ -43,6 +43,12 @@ export function BooksPage() {
   useEffect(() => {
     if (navigationType !== 'REPLACE') setQuery(urlQuery);
   }, [locationKey, navigationType, urlQuery]);
+
+  useEffect(() => {
+    if (typeof state?.focusBook === 'string') {
+      document.getElementById(`library-book-${state.focusBook}`)?.focus();
+    }
+  }, [locationKey, state]);
 
   const filteredBooks = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -252,6 +258,7 @@ export function BooksPage() {
             const pInfo = PHASE_MAP[book.phase];
             const completed = isCompleted(book.id);
             const favorite = isFavorite(book.id);
+            const readerState = { bookLibrarySearch, bookLibrarySlug: book.slug };
 
             return (
               <div
@@ -260,7 +267,7 @@ export function BooksPage() {
               >
                 <Link
                   to={`/books/${book.slug}`}
-                  state={{ bookLibrarySearch }}
+                  state={readerState}
                   aria-label={`Open ${book.title}`}
                   className="relative aspect-[400/260] w-full bg-amber-50/40 border-b border-slate-100 p-3 block"
                 >
@@ -298,7 +305,8 @@ export function BooksPage() {
                     </button>
                   </div>
 
-                  <Link to={`/books/${book.slug}`} state={{ bookLibrarySearch }} className="mt-2.5 group">
+                  <Link id={`library-book-${book.slug}`} to={`/books/${book.slug}`} state={readerState}
+                    className="group mt-2.5 scroll-mt-24">
                     <h2 className="font-display text-lg font-bold text-slate-900 group-hover:text-[#E85D4A]">
                       {book.title}
                     </h2>
@@ -317,7 +325,7 @@ export function BooksPage() {
                     </span>
                     <Link
                       to={`/books/${book.slug}`}
-                      state={{ bookLibrarySearch }}
+                      state={readerState}
                       className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
                     >
                       <BookOpen className="h-3.5 w-3.5" />
