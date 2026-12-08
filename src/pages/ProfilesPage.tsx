@@ -1,6 +1,7 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { Link } from 'react-router-dom';
 import { BookOpen, Check, Cloud, LockKeyhole, UsersRound } from 'lucide-react';
+import { MyNextActivity } from '../components/pathways/MyNextActivity';
 import { ACTIVITIES } from '../data/activityCatalog';
 import { createProfile, importProfile, lock, logout, notice, refresh, renameProfile, report,
   isPreferredLearner, rememberLearner, selectProfile, setPin, share, storageLabel, useAccount } from '../profiles/account';
@@ -45,15 +46,20 @@ function Sharing({ p }: { p: Profile }) {
     </ActionForm>
   </details>;
 }
-function ProfileDetail({ p, pinned, cloud }: { p: Profile; pinned: boolean; cloud: boolean }) {
+function ProfileDetail({ p, pinned, cloud, headingRef }: {
+  p: Profile; pinned: boolean; cloud: boolean; headingRef: Ref<HTMLHeadingElement>;
+}) {
   const { sets } = usePracticeSets();
   const practiceTitles = new Map([...getAssignedPracticeSets(p), ...sets].map(set => ['spelling-' + set.id, set.title]));
   return <section className="learn-card space-y-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div><div className="text-sm font-semibold text-teal-700">Selected learner</div>
-        <h2 className="font-display text-2xl font-bold break-words">{p.name}</h2></div>
+        <h2 ref={headingRef} tabIndex={-1} className="scroll-mt-24 font-display text-2xl font-bold break-words">{p.name}</h2></div>
       <button onClick={lock}><LockKeyhole size={15} /> Close profile</button>
     </div>
+    <MyNextActivity heading="h3" fallback={(
+      <Link className="learn-primary" to="/pathways"><BookOpen size={16} aria-hidden="true" /> Explore learning pathways</Link>
+    )} />
     <div className="grid grid-cols-2 gap-3">
       <div className="rounded-xl bg-teal-50 p-4"><strong className="block text-3xl">{p.completedIds.length}</strong>Activities completed</div>
       <div className="rounded-xl bg-amber-50 p-4"><strong className="block text-3xl">{p.favoriteIds.length}</strong>Favorites</div>
@@ -63,7 +69,6 @@ function ProfileDetail({ p, pinned, cloud }: { p: Profile; pinned: boolean; clou
       <input type="checkbox" checked={isPreferredLearner()} onChange={e => rememberLearner(e.target.checked)} />
       Open {p.name} by default on this browser
     </label>}
-    <Link className="learn-primary" to="/pathways"><BookOpen size={16} /> {p.access === 'write' ? 'Continue learning' : 'View pathways'}</Link>
     {(['Completed activities','Favorites'] as const).map((title,i) => {
       const ids = i ? p.favoriteIds : p.completedIds;
       return <details key={title} open={!i || undefined}><summary>{title} ({ids.length})</summary>
@@ -85,11 +90,17 @@ function ProfileDetail({ p, pinned, cloud }: { p: Profile; pinned: boolean; clou
   </section>;
 }
 export function ProfilesPage() {
-  const { key, data, active } = useAccount();
+  const { key, data, active, status } = useAccount();
   const [local,setLocal] = useState<Workspace | null>(null);
+  const [openedId, setOpenedId] = useState('');
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const cloud = key !== device;
-  useEffect(() => { if (cloud) void edit(device).then(setLocal).catch(report); },[cloud,key]);
   const p = data?.profiles.find(p => p.id === active);
+  const findingLearners = cloud && !data?.profiles.length && (status === 'Checking for updates…' || status === 'Syncing…');
+  useEffect(() => { if (cloud) void edit(device).then(setLocal).catch(report); },[cloud,key]);
+  useEffect(() => {
+    if (openedId && openedId === p?.id) headingRef.current?.focus();
+  }, [openedId, p?.id]);
   return <div className="learn-profiles space-y-5">
     <div className="flex items-center gap-3"><UsersRound size={30} className="text-teal-700" />
       <h1 className="font-display text-3xl font-bold">Learner profiles</h1></div>
@@ -97,20 +108,28 @@ export function ProfilesPage() {
       <p role="alert">Sign-in could not be completed. Start again when you’re ready.</p>}
     {!data ? <p role="status">Opening learner profiles…</p> : <section className="learn-card flex flex-wrap items-center justify-between gap-4">
       <div><h2 className="font-bold flex items-center gap-2"><Cloud size={18} />{cloud ? key : 'Learning on this device'}</h2>
-        <p>{cloud ? storageLabel() : 'Create a learner for each student. Sign in when you want to sync across devices.'}</p></div>
+        <p>{cloud ? storageLabel() : 'Sign in to sync progress. If someone shared a learner with you, use the email they added.'}</p></div>
       {cloud ? <div className="flex gap-2"><ActionForm action={refresh}><button>Sync now</button></ActionForm>
         <ActionForm action={logout}><button>Sign out</button></ActionForm></div>
         : <a className="learn-primary" href="/api/auth/login">Sign in with KBS Cloud</a>}
     </section>}
     {data && <div className="grid items-start gap-5 lg:grid-cols-[minmax(16rem,1fr)_minmax(0,2fr)]">
       <div className="learn-card space-y-4"><h2 className="font-display text-xl font-bold">Your learners</h2>
-        {data.profiles.length === 0 && <p>Add a learner or copy a profile from this device to start tracking work.</p>}
+        {findingLearners ? <p role="status">Finding your learners…</p> :
+          data.profiles.length === 0 && (
+            <p className="break-words">{cloud && status === 'Synced with KBS Cloud'
+              ? <>Add a learner, or ask the learner’s owner to share access with <strong>{key}</strong>.</>
+              : 'Add a learner to start tracking work.'}</p>
+          )}
         {data.profiles.map(profile => <div className="border-b border-slate-100 pb-3" key={profile.id}>
           <div className="flex flex-wrap items-center gap-2 font-bold">{profile.name}
             {data.pins[profile.id] && <LockKeyhole size={14} aria-label="PIN enabled" />}</div>
           {(profile.role !== 'owner' || profile.id === active) && <p className="text-xs capitalize">
             {profile.id === active && 'Selected learner'} {profile.role !== 'owner' && ` · ${profile.role} · ${profile.access === 'read' ? 'View only' : 'Can edit progress'}`}</p>}
-          {profile.id !== active && <ActionForm className="mt-2" action={f => selectProfile(profile.id,field(f,'pin'))}>
+          {profile.id !== active && <ActionForm className="mt-2" action={async f => {
+            await selectProfile(profile.id,field(f,'pin'));
+            setOpenedId(profile.id);
+          }}>
             {data.pins[profile.id] && <PinField />}<button>Open {profile.name}</button>
           </ActionForm>}
         </div>)}
@@ -124,7 +143,7 @@ export function ProfilesPage() {
             </ActionForm>}</div>)}
         </details>}
       </div>
-      {p ? <ProfileDetail key={p.id} p={p} cloud={cloud} pinned={!!data.pins[p.id]} /> :
+      {p ? <ProfileDetail key={p.id} p={p} cloud={cloud} pinned={!!data.pins[p.id]} headingRef={headingRef} /> :
         <section className="learn-card"><h2 className="font-display text-xl font-bold">Browse and print</h2>
           <p>Open a learner when you want to save favorites or record completed work.</p>
           <Link className="learn-primary" to="/worksheets">Open worksheets</Link></section>}

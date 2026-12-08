@@ -57,7 +57,7 @@ export default function App() {
       {message && <p role="status" className="no-print mb-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3">{message}</p>}
       <RouteContent pathname={pathname}>
         <Routes>
-          <Route path="/profiles" element={<ProfilesPage key={learnerKey} />} />
+          <Route path="/profiles" element={<ProfilesPage key={key} />} />
           <Route path="/" element={<HomePage />} />
           <Route path="/pathways" element={<PathwaysPage />} />
           <Route path="/pathways/custom/new" element={<CustomPathwayEditPage key={learnerKey} />} />

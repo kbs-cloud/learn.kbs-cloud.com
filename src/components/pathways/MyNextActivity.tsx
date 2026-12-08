@@ -1,3 +1,4 @@
+import { useId, type ReactNode } from 'react';
 import { ArrowRight, CheckCircle2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { getPathwayStep, MINI_PATHWAYS } from '../../data/miniPathways';
@@ -5,7 +6,11 @@ import { useProgress } from '../../hooks/useProgress';
 import { useAccount } from '../../profiles/account';
 import { customPathwayPath, usePathwayActivities } from './pathwayActivities';
 
-export function MyNextActivity() {
+export function MyNextActivity({ fallback = null, heading: Heading = 'h2' }: {
+  fallback?: ReactNode;
+  heading?: 'h2' | 'h3';
+} = {}) {
+  const headingId = useId();
   const { data, active } = useAccount();
   const learner = data?.profiles.find(profile => profile.id === active);
   const currentId = learner?.activePathwayId;
@@ -15,7 +20,7 @@ export function MyNextActivity() {
   const { activitiesById } = usePathwayActivities(learner, custom);
 
   const pathway = custom ?? mini;
-  if (!pathway) return null;
+  if (!pathway) return fallback;
 
   const path = custom ? customPathwayPath(custom.id) : `/pathways/${pathway.id}`;
   const activities = custom ? custom.steps.map(id => {
@@ -31,9 +36,9 @@ export function MyNextActivity() {
   const next = activities.find(activity => !isCompleted(activity.id));
 
   return (
-    <section className="learn-card no-print space-y-3 border-teal-200" aria-labelledby="next-activity-heading">
+    <section className="learn-card no-print space-y-3 border-teal-200" aria-labelledby={headingId}>
       <div>
-        <h2 id="next-activity-heading" className="font-display text-xl font-bold">My Next Activity</h2>
+        <Heading id={headingId} className="font-display text-xl font-bold">Next activity</Heading>
         <p className="text-sm text-slate-600">{pathway.title}</p>
       </div>
       <div className="flex flex-wrap items-center gap-3">
