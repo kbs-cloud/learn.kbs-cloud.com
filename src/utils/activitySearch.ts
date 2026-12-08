@@ -6,6 +6,7 @@ const gradePhases: Partial<Record<string, PhaseId>> = {
 };
 const gradePhrase = /\b(?:(?<early>pre[\s-]?k(?:indergarten)?|preschool|kindergarten)|grades?\s+(?<start>[1-6])(?:st|nd|rd|th)?(?:\s*[-–]\s*(?<end>[1-6]))?|(?<ordinal>[1-6](?:st|nd|rd|th)?|first|second|third|fourth|fifth|sixth)\s+grad(?:e|er))\b/i;
 const connectingWords = new Set(['for', 'a', 'an', 'the']);
+const printablePhrase = /\bprintable(?:\s+only)?\b/gi;
 
 export function parseActivitySearch(query: string) {
   const text = query.trim().toLowerCase();
@@ -17,7 +18,11 @@ export function parseActivitySearch(query: string) {
   const withoutGrade = match && phase
     ? query.replace(gradePhrase, ' ').trim().split(/\s+/).filter(word => !connectingWords.has(word.toLowerCase())).join(' ')
     : query.trim();
-  const tokens = withoutGrade.toLowerCase().replace(/\b(?:times|multiplication)[\s-]+tables?\b/g, 'multiplication')
+  const tokens = withoutGrade.toLowerCase().replace(printablePhrase, ' ').replace(/\b(?:times|multiplication)[\s-]+tables?\b/g, 'multiplication')
     .split(/\s+/).filter(Boolean);
-  return { phase, withoutGrade, tokens };
+  return {
+    phase, withoutGrade, tokens,
+    printable: Boolean(text.match(printablePhrase)),
+    withoutPrintable: query.replace(printablePhrase, ' ').trim().replace(/\s+/g, ' '),
+  };
 }

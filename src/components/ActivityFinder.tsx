@@ -40,11 +40,11 @@ export function ActivityFinder({
   const urlQuery = urlParams.get('q') ?? '';
   const [query, setQuery] = useState(rememberFilters ? urlQuery : '');
   const explicitPhase = params.get('phase') ?? '';
-  const searchGrade = parseActivitySearch(query);
-  const phase = explicitPhase || (searchGrade.phase ? String(searchGrade.phase) : '');
+  const searchTerms = parseActivitySearch(query);
+  const phase = explicitPhase || (searchTerms.phase ? String(searchTerms.phase) : '');
   const skill = params.get('skill') ?? '';
   const kind = params.get('kind') ?? '';
-  const printable = params.has('print');
+  const printable = params.has('print') || searchTerms.printable;
   const [moreOpen, setMoreOpen] = useState(() => Boolean(kind || printable));
   const searchInput = useRef<HTMLInputElement>(null);
   const gradeInput = useRef<HTMLSelectElement>(null);
@@ -69,8 +69,12 @@ export function ActivityFinder({
   function setFilter(name: string, value: string) {
     const updated = new URLSearchParams(currentFilters);
     if (name !== 'limit') updated.delete('limit');
-    if (name === 'phase' && searchGrade.phase) {
-      if (searchGrade.withoutGrade) updated.set('q', searchGrade.withoutGrade);
+    if (name === 'phase' && searchTerms.phase) {
+      if (searchTerms.withoutGrade) updated.set('q', searchTerms.withoutGrade);
+      else updated.delete('q');
+    }
+    if (name === 'print' && searchTerms.printable) {
+      if (searchTerms.withoutPrintable) updated.set('q', searchTerms.withoutPrintable);
       else updated.delete('q');
     }
     if (value) updated.set(name, value);
@@ -97,7 +101,7 @@ export function ActivityFinder({
       activity.title, kinds[activity.kind], kindQueries[activity.kind], ...activity.skills, activity.searchText,
       activity.printable ? 'printable' : '',
     ].join(' ').toLowerCase();
-    return searchGrade.tokens.every(word => text.includes(word));
+    return searchTerms.tokens.every(word => text.includes(word));
   });
   const matchingActivities = textMatches.filter(activity => (!kind || activity.kind === kind) && (!printable || activity.printable));
   const matches = skill ? matchingActivities.filter(activity => activity.skills.includes(skill)) : matchingActivities;
