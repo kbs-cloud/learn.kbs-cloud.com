@@ -20,6 +20,7 @@ export interface ActivityResource {
   skills: readonly string[];
   printable: boolean;
   completionId?: string;
+  readingLevel?: string;
   searchText?: string;
 }
 
@@ -73,7 +74,7 @@ export const ACTIVITIES: ActivityResource[] = [
   })),
   ...BOOKS.map((book): ActivityResource => ({
     id: book.id, title: book.title, completionId: book.id,
-    kind: 'book', phase: book.phase, printable: true,
+    kind: 'book', phase: book.phase, printable: true, readingLevel: book.readingLevel,
     href: `/books/${book.slug}`,
     skills: [...new Set(['Reading', 'Reading Comprehension', ...categorySkills(book.category), ...(skillsByBook.get(book.id) ?? [])])],
     searchText: [book.subtitle, book.description, ...book.vocabulary.map(({ word }) => word)].join(' '),

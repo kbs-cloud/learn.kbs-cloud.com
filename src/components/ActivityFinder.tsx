@@ -29,6 +29,19 @@ const subjectSkills = [
   },
 ];
 
+function orderBooksByReadingLevel(activities: ActivityResource[]) {
+  const books = activities.flatMap(activity => activity.kind === 'book' && activity.readingLevel
+    ? [{ activity, level: activity.readingLevel }]
+    : []);
+  books.sort((a, b) => a.level.localeCompare(b.level));
+
+  // Keep the positions of other activity types stable.
+  let nextBook = 0;
+  return activities.map(activity => activity.kind === 'book' && activity.readingLevel
+    ? books[nextBook++].activity
+    : activity);
+}
+
 export function ActivityFinder({
   activities,
   onSelect,
@@ -135,7 +148,9 @@ export function ActivityFinder({
   });
   const matchingActivities = textMatches.filter(activity => (!kind || activity.kind === kind) && (!printable || activity.printable));
   const matches = skill ? matchingActivities.filter(activity => activity.skills.includes(skill)) : matchingActivities;
-  const results = phase ? matches.filter(activity => String(activity.phase) === phase) : matches;
+  const gradeMatches = phase ? matches.filter(activity => String(activity.phase) === phase) : matches;
+  const readingByGrade = !onSelect && phase && (skill === 'Reading' || skill === 'Reading Comprehension');
+  const results = readingByGrade ? orderBooksByReadingLevel(gradeMatches) : gradeMatches;
   const fractionPath = `/pathways/${MINI_PATHWAY_IDS.fractionsInTheKitchen}`;
   const showFractionPacket = !onSelect && printable && (!kind || kind === 'worksheet') &&
     (skill === 'Fractions' || searchTerms.tokens.some(token => token === 'fraction' || token === 'fractions')) &&
@@ -284,7 +299,8 @@ export function ActivityFinder({
                   </Link>
                 )}
                 <p id={descriptionId} className="text-xs text-slate-600">
-                  {kinds[activity.kind]}{activity.phase && ` · ${PHASE_MAP[activity.phase].gradeRange}`}{activity.printable ? ' · Printable' : ' · On-screen'}
+                  {kinds[activity.kind]}{activity.phase && ` · ${PHASE_MAP[activity.phase].gradeRange}`}
+                  {activity.readingLevel && ` · ${activity.readingLevel}`}{activity.printable ? ' · Printable' : ' · On-screen'}
                 </p>
               </div>
               {onSelect && (
