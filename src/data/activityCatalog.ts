@@ -88,7 +88,7 @@ export const ACTIVITIES: ActivityResource[] = [
     id: `quiz-${pack.id}`, title: pack.title, completionId: `quiz-${pack.id}`,
     kind: 'practice', phase: pack.phase, printable: false,
     href: `/practice-sets?quiz=${pack.id}`,
-    skills: [pack.category, ...(pack.skills ?? [])], searchText: pack.description,
+    skills: [pack.category, ...(pack.skills ?? [])], searchText: 'Quiz ' + pack.description,
   })),
   ...PHASES.flatMap((phase): ActivityResource[] => {
     const base = `/worksheets?tab=math&phase=${phase.id}`;

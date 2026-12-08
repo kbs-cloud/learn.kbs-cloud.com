@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import type { ActivityResource } from '../data/activityCatalog';
 import { PHASES, PHASE_MAP } from '../data/phases';
+import { parseActivitySearch } from '../utils/activitySearch';
 
 const kinds: Record<ActivityResource['kind'], string> = {
   book: 'Book',
@@ -9,6 +10,10 @@ const kinds: Record<ActivityResource['kind'], string> = {
   'word-search': 'Word search',
   crossword: 'Crossword',
   practice: 'Practice',
+};
+const kindQueries: Record<ActivityResource['kind'], string> = {
+  book: 'books', worksheet: 'worksheets', 'word-search': 'word searches',
+  crossword: 'crosswords', practice: 'on-screen online',
 };
 const pageSize = 12;
 const field = 'mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm';
@@ -31,7 +36,9 @@ export function ActivityFinder({
   const [localParams, setLocalParams] = useState(() => new URLSearchParams());
   const params = rememberFilters ? urlParams : localParams;
   const query = params.get('q') ?? '';
-  const phase = params.get('phase') ?? '';
+  const explicitPhase = params.get('phase') ?? '';
+  const searchGrade = parseActivitySearch(query);
+  const phase = explicitPhase || (searchGrade.phase ? String(searchGrade.phase) : '');
   const skill = params.get('skill') ?? '';
   const kind = params.get('kind') ?? '';
   const printable = params.has('print');
@@ -50,6 +57,10 @@ export function ActivityFinder({
   function setFilter(name: string, value: string) {
     const updated = new URLSearchParams(params);
     if (name !== 'limit') updated.delete('limit');
+    if (name === 'phase' && searchGrade.phase) {
+      if (searchGrade.withoutGrade) updated.set('q', searchGrade.withoutGrade);
+      else updated.delete('q');
+    }
     if (value) updated.set(name, value);
     else updated.delete(name);
     saveFilters(updated);
@@ -67,13 +78,12 @@ export function ActivityFinder({
     gradeInput.current?.focus();
   }
   const skills = [...new Set(activities.flatMap((activity) => activity.skills))].sort((a, b) => a.localeCompare(b));
-  const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const matches = activities.filter((activity) => {
     if (skill && !activity.skills.includes(skill)) return false;
     if (kind && activity.kind !== kind) return false;
     if (printable && !activity.printable) return false;
-    const text = [activity.title, kinds[activity.kind], ...activity.skills, activity.searchText].join(' ').toLowerCase();
-    return tokens.every((word) => text.includes(word));
+    const text = [activity.title, kinds[activity.kind], kindQueries[activity.kind], ...activity.skills, activity.searchText].join(' ').toLowerCase();
+    return searchGrade.tokens.every(word => text.includes(word));
   });
   const results = phase ? matches.filter(activity => String(activity.phase) === phase) : matches;
   const gradeSuggestions = phase && !results.length
