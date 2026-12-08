@@ -11,8 +11,9 @@ import { device, edit, getAssignedPracticeSets, type Grant, type Profile, type W
 const activities = new Map(ACTIVITIES.map(activity => [activity.completionId ?? activity.id, activity.title]));
 const field = (form: FormData, key: string) => String(form.get(key) || '');
 
-function ActionForm({ action, children, className = '' }: {
+function ActionForm({ action, children, className = '', onError = report }: {
   action: (data: FormData) => Promise<void>; children: ReactNode; className?: string;
+  onError?: (error: unknown) => void;
 }) {
   const [busy,setBusy] = useState(false);
   return <form className={className} onSubmit={async e => {
@@ -21,7 +22,7 @@ function ActionForm({ action, children, className = '' }: {
     const form = e.currentTarget;
     setBusy(true);
     try { notice(''); await action(new FormData(form)); form.reset(); }
-    catch (err) { report(err); } finally { setBusy(false); }
+    catch (err) { onError(err); } finally { setBusy(false); }
   }}><fieldset disabled={busy} className="flex min-w-0 flex-wrap items-end gap-2">{children}</fieldset></form>;
 }
 function PinField({ label = 'Profile PIN', name = 'pin', optional = false }: { label?: string; name?: string; optional?: boolean }) {
@@ -29,21 +30,48 @@ function PinField({ label = 'Profile PIN', name = 'pin', optional = false }: { l
     pattern="[0-9]{4,8}" maxLength={8} required={!optional} placeholder="4–8 digits" /></label>;
 }
 function Sharing({ p }: { p: Profile }) {
-  return <details><summary>Shared access</summary>
-    <p>Give a KBS account access to {p.name}’s pathways and progress. Only the owner can edit pathways or manage access.</p>
+  const [feedback, setFeedback] = useState<{ email: string; action: 'granted' | 'updated' | 'removed' } | null>(null);
+  const [error, setError] = useState('');
+
+  function clearFeedback() {
+    setFeedback(null);
+    setError('');
+  }
+
+  function showError(reason: unknown) {
+    setError(reason instanceof Error ? reason.message : 'Could not update access. Please try again.');
+  }
+
+  return <details><summary>Share learner</summary>
+    <p>Give a KBS account access to {p.name}’s pathways and progress. Use the same email to update someone’s access.</p>
     {p.grants.map(g => <div key={g.email} className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 py-2">
-      <span>{g.email} · {g.role} · {g.access === 'write' ? 'Can edit' : 'Can view'}</span>
-      <ActionForm action={() => share(p.id,g,true)}><button>Remove access</button></ActionForm>
+      <span className="min-w-0 break-words">{g.email} · {g.role} · {g.access === 'write' ? 'Can edit progress' : 'Can view'}</span>
+      <ActionForm onError={showError} action={async () => {
+        clearFeedback();
+        await share(p.id,g,true);
+        setFeedback({ email: g.email, action: 'removed' });
+      }}><button aria-label={`Remove access for ${g.email}`}>Remove access</button></ActionForm>
     </div>)}
-    <ActionForm className="mt-3" action={async f => {
-      await share(p.id,{ email: field(f,'email'), role: field(f,'role') as Grant['role'], access: field(f,'access') as Grant['access'] });
-      notice('Shared access saved.');
+    <ActionForm className="mt-3" onError={showError} action={async f => {
+      clearFeedback();
+      const email = field(f,'email').trim().toLowerCase();
+      const action = p.grants.some(grant => grant.email === email) ? 'updated' : 'granted';
+      await share(p.id,{ email, role: field(f,'role') as Grant['role'], access: field(f,'access') as Grant['access'] });
+      setFeedback({ email, action });
     }}>
       <label>KBS account email<input type="email" name="email" required maxLength={254} /></label>
       <label>Role<select name="role"><option value="teacher">Teacher</option><option value="student">Student</option></select></label>
       <label>Permission<select name="access"><option value="read">Can view</option><option value="write">Can edit progress</option></select></label>
-      <button>Save access</button>
+      <button>Grant access</button>
     </ActionForm>
+    <div role="status" className="break-words text-sm text-teal-900">
+      {feedback?.action === 'granted' && (
+        <p>Access granted to <strong>{feedback.email}</strong>. Ask them to sign in to KBS Learn with that email and open <strong>{p.name}</strong> under Learner profiles.</p>
+      )}
+      {feedback?.action === 'updated' && <p>Access to {p.name} updated for <strong>{feedback.email}</strong>.</p>}
+      {feedback?.action === 'removed' && <p>Access to {p.name} removed for <strong>{feedback.email}</strong>.</p>}
+    </div>
+    {error && <p role="alert" className="text-sm font-semibold text-red-800">{error}</p>}
   </details>;
 }
 function ProfileDetail({ p, pinned, cloud, headingRef }: {
