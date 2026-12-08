@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   CheckCircle2,
@@ -44,6 +44,16 @@ function CrosswordsStudio({ initialPackId, linked }: { initialPackId: string; li
     { word: 'MOON', clue: 'Natural satellite that orbits Earth' },
     { word: 'TELESCOPE', clue: 'Tool used to see distant objects in the sky' },
   ]);
+  const entryList = useRef<HTMLDivElement>(null);
+  const addWordButton = useRef<HTMLButtonElement>(null);
+  const editedRow = useRef<number | null>(null);
+
+  useLayoutEffect(() => {
+    if (editedRow.current === null) return;
+    const row = entryList.current?.children[editedRow.current];
+    editedRow.current = null;
+    (row?.querySelector<HTMLInputElement>('input') ?? addWordButton.current)?.focus();
+  }, [customEntries]);
 
   const [inputs, setInputs] = useState<Record<string, string>>({});
   const [selectedCell, setSelectedCell] = useState<{
@@ -368,9 +378,11 @@ function CrosswordsStudio({ initialPackId, linked }: { initialPackId: string; li
                   </div>
                   <button
                     type="button"
-                    onClick={() =>
-                      setCustomEntries((prev) => [...prev, { word: '', clue: '' }])
-                    }
+                    ref={addWordButton}
+                    onClick={() => {
+                      editedRow.current = customEntries.length;
+                      setCustomEntries((prev) => [...prev, { word: '', clue: '' }]);
+                    }}
                     className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
                   >
                     <Plus className="h-4 w-4" />
@@ -378,7 +390,7 @@ function CrosswordsStudio({ initialPackId, linked }: { initialPackId: string; li
                   </button>
                 </div>
 
-                <div className="space-y-3 sm:max-h-60 sm:overflow-y-auto sm:pr-1">
+                <div ref={entryList} className="space-y-3 sm:max-h-60 sm:overflow-y-auto sm:pr-1">
                   {customEntries.map((entry, idx) => (
                     <div key={idx} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto]">
                       <input
@@ -415,6 +427,7 @@ function CrosswordsStudio({ initialPackId, linked }: { initialPackId: string; li
                       <button
                         type="button"
                         onClick={() => {
+                          editedRow.current = Math.min(idx, customEntries.length - 2);
                           setCustomEntries(prev => prev.filter((_, i) => i !== idx));
                           resetBoard();
                         }}
