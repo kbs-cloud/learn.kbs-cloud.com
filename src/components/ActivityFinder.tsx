@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useLocation, useNavigationType, useSearchParams } from 'react-router-dom';
 import type { ActivityResource } from '../data/activityCatalog';
 import { PHASES, PHASE_MAP } from '../data/phases';
+import { MINI_PATHWAY_IDS } from '../types/pathways';
 import { parseActivitySearch } from '../utils/activitySearch';
 
 const kinds: Record<ActivityResource['kind'], string> = {
@@ -131,6 +132,10 @@ export function ActivityFinder({
   const matchingActivities = textMatches.filter(activity => (!kind || activity.kind === kind) && (!printable || activity.printable));
   const matches = skill ? matchingActivities.filter(activity => activity.skills.includes(skill)) : matchingActivities;
   const results = phase ? matches.filter(activity => String(activity.phase) === phase) : matches;
+  const fractionPath = `/pathways/${MINI_PATHWAY_IDS.fractionsInTheKitchen}`;
+  const showFractionPacket = !onSelect && printable && (!kind || kind === 'worksheet') &&
+    (skill === 'Fractions' || searchTerms.tokens.some(token => token === 'fraction' || token === 'fractions')) &&
+    results.some(activity => activity.kind === 'worksheet' && activity.href.startsWith(fractionPath + '/'));
   const recoveryMatches = results.length ? [] : textMatches.filter(activity =>
     (!phase || String(activity.phase) === phase) && (!skill || activity.skills.includes(skill)));
   const canClearType = kind && recoveryMatches.some(activity => !printable || activity.printable);
@@ -235,6 +240,18 @@ export function ActivityFinder({
               <button type="button" className="learn-primary" onClick={() => tryGrade('')}>Try all grades</button>
             )}
           </div>
+        </div>
+      )}
+      {showFractionPacket && (
+        <div className="rounded-xl border border-teal-200 bg-teal-50 p-3">
+          <Link id={`${finderId}-link-fractions-packet`} to={fractionPath} state={rememberFilters ? {
+            activityFinderSearch: `?${resultSearch}`,
+            activityFinderFromId: 'fractions-packet',
+          } : undefined}
+            className="scroll-mt-24 font-bold text-teal-900 underline underline-offset-2">
+            Fractions in the Kitchen packet
+          </Link>
+          <p className="mt-1 text-sm text-slate-700">Print the lesson, worksheets, and answer key together.</p>
         </div>
       )}
       <ul ref={resultList} className="grid gap-2 sm:grid-cols-2">

@@ -8,6 +8,7 @@ import { getPathwayStep, MINI_PATHWAYS } from '../data/miniPathways';
 import { PHASE_MAP } from '../data/phases';
 import { useProgress } from '../hooks/useProgress';
 import { usePageTitle } from '../hooks/usePageTitle';
+import { MINI_PATHWAY_IDS } from '../types/pathways';
 import { activityReturn } from '../utils/activityReturn';
 
 const backLink = 'inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-slate-900';
@@ -21,7 +22,8 @@ export function MiniPathwayPage() {
   const path = pathway ? `/pathways/${pathway.id}` : '/pathways';
   const step = pathway?.steps.find((entry) => getPathwayStep(entry).id === stepId);
   usePageTitle(step ? getPathwayStep(step).title : pathway?.title);
-  const backToPathway = !activityReturn(state, learner) && (
+  const sourceLink = activityReturn(state, learner);
+  const backToPathway = !sourceLink && (
     <Link to={path} className={`no-print ${backLink}`}>
       <ArrowLeft size={16} aria-hidden="true" /> Back to {pathway?.title ?? 'pathways'}
     </Link>
@@ -83,11 +85,13 @@ export function MiniPathwayPage() {
   });
   const completed = steps.filter((entry) => entry.completed).length;
   const next = steps.find((entry) => !entry.completed);
-  const hasPacket = pathway.id === 'fractions-in-the-kitchen';
+  const hasPacket = pathway.id === MINI_PATHWAY_IDS.fractionsInTheKitchen;
   const hideInPacket = hasPacket ? 'no-print' : '';
   return (
     <section className="max-w-3xl space-y-5 print:max-w-none print:space-y-0">
-      <Link to="/pathways" className={`${backLink} ${hideInPacket}`}><ArrowLeft size={16} /> Back to pathways</Link>
+      {!sourceLink && (
+        <Link to="/pathways" className={`${backLink} ${hideInPacket}`}><ArrowLeft size={16} /> Back to pathways</Link>
+      )}
       <div className={`space-y-2 ${hideInPacket}`}>
         <p className="text-sm font-semibold text-teal-800">{PHASE_MAP[pathway.phase].gradeRange}</p>
         <h1 className="font-display text-3xl font-bold">{pathway.title}</h1>
