@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { RelatedActivities } from '../components/RelatedActivities';
 import {
   CheckCircle2,
   Eye,
@@ -737,6 +738,7 @@ function CrosswordsStudio({ initialPackId, linked }: { initialPackId: string; li
           </div>
         </section>
       )}
+      {mode === 'curated' && <RelatedActivities phase={activePack.phase} activityId={activePack.id} />}
     </div>
   );
 }

@@ -2,6 +2,8 @@ import { ArrowLeft, CheckCircle2, Printer } from 'lucide-react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { ActivatePathwayButton } from '../components/pathways/ActivatePathwayButton';
 import { FlashcardPractice } from '../components/practice/FlashcardPractice';
+import { FractionCheckIn } from '../components/practice/FractionCheckIn';
+import { RelatedActivities } from '../components/RelatedActivities';
 import { FractionsLearningPacket } from '../components/worksheets/FractionsLearningPacket';
 import { PathwayWorksheet } from '../components/worksheets/PathwayWorksheet';
 import { getPathwayStep, MINI_PATHWAYS } from '../data/miniPathways';
@@ -58,6 +60,7 @@ export function MiniPathwayPage() {
           </div>
         </div>
         <PathwayWorksheet id={step.worksheet} pathway={pathway.title} />
+        <RelatedActivities phase={pathway.phase} activityId={id} />
       </div>
     );
   }
@@ -69,6 +72,17 @@ export function MiniPathwayPage() {
         <h1 className="sr-only">{step.deck.title}</h1>
         <p className="text-slate-700">{step.description}</p>
         <FlashcardPractice key={step.deck.id} focusedDeck={step.deck} />
+        <RelatedActivities phase={pathway.phase} activityId={getPathwayStep(step).id} />
+      </div>
+    );
+  }
+
+  if (step?.kind === 'check-in') {
+    return (
+      <div className="space-y-5 print:space-y-0">
+        <Link to={path} className={`${backLink} no-print`}><ArrowLeft size={16} /> Back to {pathway.title}</Link>
+        <FractionCheckIn path={path} pathway={pathway.title} />
+        <RelatedActivities phase={pathway.phase} activityId={getPathwayStep(step).id} />
       </div>
     );
   }
@@ -108,7 +122,12 @@ export function MiniPathwayPage() {
       )}
       <div className="flex flex-wrap gap-2 empty:hidden print:block">
         <ActivatePathwayButton pathwayId={pathway.id} />
-        {hasPacket && <FractionsLearningPacket pathway={pathway} />}
+        {hasPacket && (
+          <>
+            <Link to="/math-lessons/what-is-a-fraction" className="learn-primary no-print">Read the fractions lessons</Link>
+            <FractionsLearningPacket pathway={pathway} />
+          </>
+        )}
       </div>
       <ol className={`list-decimal space-y-3 pl-7 marker:font-bold marker:text-teal-800 ${hideInPacket}`}>
         {steps.map(({ id, title, format, entry, completed, to, state }) => (

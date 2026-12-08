@@ -1,4 +1,5 @@
-import { Link } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import {
   ArrowRight,
   BookOpen,
@@ -22,6 +23,15 @@ export function PathwaysPage() {
   const { data, active } = useAccount();
   const learner = data?.profiles.find(profile => profile.id === active);
   const customPathways = learner?.pathways ?? [];
+  const { hash } = useLocation();
+
+  useEffect(() => {
+    const target = /^#phase-[1-5]$/.test(hash) ? document.getElementById(hash.slice(1)) : null;
+    if (target) {
+      target.focus({ preventScroll: true });
+      target.scrollIntoView();
+    }
+  }, [hash]);
 
   return (
     <div className="space-y-8">
@@ -32,6 +42,14 @@ export function PathwaysPage() {
       </div>
 
       <MyNextActivity />
+
+      <nav aria-label="Jump to a learning phase" className="no-print flex flex-wrap gap-2">
+        {PHASES.map((phase) => (
+          <Link key={phase.id} to={`#phase-${phase.id}`} className="learn-primary">
+            {phase.shortName} · {phase.ageRange}
+          </Link>
+        ))}
+      </nav>
 
       <section aria-labelledby="custom-pathways-heading" className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -106,6 +124,16 @@ export function PathwaysPage() {
           const phaseCrosswords = CROSSWORD_PACKS.filter(
             (c) => c.phase === phase.id,
           );
+          const miniPathway = MINI_PATHWAYS.find((pathway) => pathway.phase === phase.id);
+          const firstBook = phaseBooks[0];
+          const firstWordSearch = phaseWordSearches[0];
+          const startingPoints = [
+            miniPathway
+              ? { href: `/pathways/${miniPathway.id}`, title: miniPathway.title, format: 'Mini Pathway' }
+              : firstBook && { href: `/books/${firstBook.slug}`, title: firstBook.title, format: 'Book' },
+            { href: `/worksheets?tab=math&phase=${phase.id}`, title: 'Math Practice', format: 'Worksheet' },
+            firstWordSearch && { href: `/word-search?pack=${firstWordSearch.id}`, title: firstWordSearch.title, format: 'Word search' },
+          ].filter((point) => point !== undefined);
 
           const totalItems =
             phaseBooks.length +
@@ -120,14 +148,26 @@ export function PathwaysPage() {
           return (
             <section
               key={phase.id}
+              id={`phase-${phase.id}`}
+              tabIndex={-1}
               aria-labelledby={`pathways-grade-${phase.id}`}
-              className={`rounded-3xl border p-6 sm:p-7 shadow-sm ${phase.bgClass} ${phase.borderClass}`}
+              className={`scroll-mt-24 rounded-3xl border p-6 sm:p-7 shadow-sm ${phase.bgClass} ${phase.borderClass}`}
             >
               <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                 <div className="space-y-2 max-w-2xl">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className={`rounded-full border px-3 py-0.5 text-xs font-bold ${phase.badgeClass}`}
+                    >
+                      {phase.shortName}
+                    </span>
+                    <span className="text-xs font-bold text-slate-700">
+                      {phase.ageRange} • {phase.readingLevel}
+                    </span>
+                  </div>
                   <h3 id={`pathways-grade-${phase.id}`} tabIndex={-1}
                     className="scroll-mt-24 font-display text-2xl font-bold text-slate-900">
-                    {phase.gradeRange}
+                    {phase.gradeRange} · {phase.name}
                   </h3>
                   <p className="text-xs font-semibold text-slate-700">Reading {phase.readingLevel}</p>
                   <p className="text-sm text-slate-700">{phase.description}</p>
@@ -186,33 +226,48 @@ export function PathwaysPage() {
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap gap-2 pt-1">
-                    <Link
-                      to={`/books?phase=${phase.id}`}
-                      className="inline-flex items-center gap-1 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800"
-                    >
-                      Open Books <ArrowRight className="h-3.5 w-3.5" />
-                    </Link>
-                    <Link
-                      to={`/activities?phase=${phase.id}&kind=worksheet`}
-                      className="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50"
-                    >
-                      Find worksheets
-                    </Link>
-                    <Link
-                      to={`/activities?phase=${phase.id}&kind=word-search`}
-                      className="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50"
-                    >
-                      Word searches
-                    </Link>
-                    {phaseCrosswords.length > 0 && (
+                  <div className="no-print space-y-3 pt-1">
+                    <div className="flex flex-wrap gap-2">
                       <Link
-                        to={`/activities?phase=${phase.id}&kind=crossword`}
+                        to={`/books?phase=${phase.id}`}
+                        className="inline-flex items-center gap-1 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+                      >
+                        Open Books <ArrowRight className="h-3.5 w-3.5" />
+                      </Link>
+                      <Link
+                        to={`/activities?phase=${phase.id}&kind=worksheet`}
                         className="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50"
                       >
-                        Crosswords
+                        Find worksheets
                       </Link>
-                    )}
+                      <Link
+                        to={`/activities?phase=${phase.id}&kind=word-search`}
+                        className="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+                      >
+                        Word searches
+                      </Link>
+                      {phaseCrosswords.length > 0 && (
+                        <Link
+                          to={`/activities?phase=${phase.id}&kind=crossword`}
+                          className="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+                        >
+                          Crosswords
+                        </Link>
+                      )}
+                    </div>
+                    <div className="space-y-2">
+                      <h4 className="text-sm font-bold text-slate-900">Suggested starting points</h4>
+                      <ul className="grid gap-2 sm:grid-cols-3">
+                        {startingPoints.map(({ href, title, format }) => (
+                          <li key={href}>
+                            <Link to={href} className="block h-full rounded-lg border border-slate-200 bg-white px-3 py-2 hover:border-teal-600">
+                              <span className="block text-xs text-slate-600">{format}</span>
+                              <span className="text-sm font-semibold text-teal-800">{title}</span>
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   </div>
                 </div>
               </div>

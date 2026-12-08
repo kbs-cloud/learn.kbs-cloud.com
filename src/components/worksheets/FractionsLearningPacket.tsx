@@ -1,5 +1,6 @@
 import { Printer } from 'lucide-react';
 import { getPathwayStep, type MiniPathway } from '../../data/miniPathways';
+import { FractionCheckInAnswerKey, FractionCheckInSheet } from '../practice/FractionCheckIn';
 import { KitchenFractionAnswerKey } from './KitchenFractions';
 import { PathwayWorksheet } from './PathwayWorksheet';
 import { PrintableSheetHeader } from './PrintableSheetHeader';
@@ -48,12 +49,14 @@ export function FractionsLearningPacket({ pathway }: { pathway: MiniPathway }) {
             <PathwayWorksheet id={step.worksheet} pathway={pathway.title} />
           </div>
         ))}
+        <div className="print-page-break"><FractionCheckInSheet pathway={pathway.title} /></div>
         <section className="print-page-break space-y-4">
           <PrintableSheetHeader title="Answer key" subtitle={pathway.title} />
           <p><strong>Read aloud.</strong> Four eighths cover the same amount as one half.</p>
           <p><strong>Fraction strips.</strong> 1/2 = 2/4 = 4/8, and 1/3 = 2/6.</p>
           <KitchenFractionAnswerKey />
         </section>
+        <div className="print-page-break"><FractionCheckInAnswerKey pathway={pathway.title} /></div>
       </div>
     </>
   );

@@ -14,6 +14,11 @@ export const PATHWAY_WORKSHEETS = {
 
 export type PathwayWorksheetId = keyof typeof PATHWAY_WORKSHEETS;
 
+export const FRACTION_CHECK_IN = {
+  id: 'kitchen-fraction-check-in',
+  title: 'Fractions Check-In',
+} as const;
+
 type Step = {
   description: string;
   minutes: string;
@@ -21,6 +26,7 @@ type Step = {
   | { kind: 'book'; book: Book }
   | { kind: 'flashcards'; deck: FlashcardDeck }
   | { kind: 'worksheet'; worksheet: PathwayWorksheetId }
+  | { kind: 'check-in' }
 );
 
 export interface MiniPathway {
@@ -120,6 +126,11 @@ export const MINI_PATHWAYS: MiniPathway[] = [
         description: 'Use the strips to fill recipe orders and explain why two fractions can name the same amount.',
         minutes: '10 min',
       },
+      {
+        kind: 'check-in',
+        description: 'Answer three quick questions about equal parts, fraction names, and comparing models.',
+        minutes: '3 min',
+      },
     ],
   },
 ];
@@ -132,5 +143,7 @@ export function getPathwayStep(step: Step) {
       return { id: `flashcard-${step.deck.id}`, title: step.deck.title, format: 'Practice' };
     case 'worksheet':
       return { id: step.worksheet, title: PATHWAY_WORKSHEETS[step.worksheet], format: 'Printable' };
+    case 'check-in':
+      return { ...FRACTION_CHECK_IN, format: 'Check-in' };
   }
 }

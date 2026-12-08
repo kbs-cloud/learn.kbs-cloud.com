@@ -14,6 +14,7 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { BookIllustration } from '../components/BookIllustration';
+import { RelatedActivities } from '../components/RelatedActivities';
 import { BOOKS } from '../data/books';
 import { MINI_PATHWAYS } from '../data/miniPathways';
 import { PHASE_MAP } from '../data/phases';
@@ -692,6 +693,8 @@ export function BookReaderPage() {
           </button>
         </div>
       </div>
+
+      <RelatedActivities phase={book.phase} activityId={book.id} />
 
       {/* PRINT-ONLY OUTPUT */}
       <div className="hidden print-only">

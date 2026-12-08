@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import { FlashcardPractice } from '../components/practice/FlashcardPractice';
 import { QuickQuizStudio } from '../components/practice/QuickQuizStudio';
 import { WordScrambleLab } from '../components/practice/WordScrambleLab';
+import { RelatedActivities } from '../components/RelatedActivities';
 import { FLASHCARD_DECKS } from '../data/flashcards';
 import { PHASES, PHASE_MAP } from '../data/phases';
 import { QUIZ_PACKS } from '../data/quizPacks';
@@ -209,6 +210,9 @@ export function PracticeSetsPage() {
         focusedPack={spelling} />}
       {deck && <FlashcardPractice key={`${learner?.id}:${deck.id}`} focusedDeck={deck} />}
       {quiz && <QuickQuizStudio key={`${learner?.id}:${quiz.id}`} focusedPack={quiz} />}
+      {spelling && <RelatedActivities phase={spelling.phase} activityId={`spelling-${spelling.id}`} />}
+      {deck && <RelatedActivities phase={deck.phase} activityId={`flashcard-${deck.id}`} />}
+      {quiz && <RelatedActivities phase={quiz.phase} activityId={`quiz-${quiz.id}`} />}
     </section>
   );
 }

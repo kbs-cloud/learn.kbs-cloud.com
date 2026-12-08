@@ -4,6 +4,7 @@ import { LearnerBar } from './LearnerBar';
 import {
   ArrowLeft,
   BookOpen,
+  Calculator,
   ChevronDown,
   Compass,
   FileSpreadsheet,
@@ -26,6 +27,7 @@ const primaryLinks = [
 
 const resourceLinks = [
   { to: '/books', label: 'Books', icon: BookOpen },
+  { to: '/math-lessons', label: 'Math lessons', icon: Calculator },
   { to: '/worksheets', label: 'Worksheets', icon: FileSpreadsheet },
   { to: '/word-search', label: 'Word searches', icon: Grid3X3 },
   { to: '/crosswords', label: 'Crosswords', icon: Puzzle },

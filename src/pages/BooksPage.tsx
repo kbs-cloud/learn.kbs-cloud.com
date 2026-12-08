@@ -97,6 +97,13 @@ export function BooksPage() {
         </button>
       </div>
 
+      {phaseFilter !== undefined && (
+        <div className="no-print flex flex-wrap gap-x-4 gap-y-2 text-sm font-semibold text-teal-800">
+          <Link to={`/pathways#phase-${phaseFilter}`} className="underline underline-offset-4">{PHASE_MAP[phaseFilter].shortName} overview</Link>
+          <Link to={`/activities?phase=${phaseFilter}`} className="underline underline-offset-4">Browse all {PHASE_MAP[phaseFilter].shortName} activities</Link>
+        </div>
+      )}
+
       {showFoldGuide && (
         <div className="rounded-2xl border border-amber-300 bg-amber-50/70 p-5 text-sm text-slate-800 space-y-3">
           <div className="flex items-center gap-2 font-display font-bold text-base text-slate-900">

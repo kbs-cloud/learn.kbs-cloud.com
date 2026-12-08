@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 const DENOMINATORS = [1, 2, 3, 4, 6, 8];
 
-function FractionBar({ parts, shaded = 0, labelParts = false }: {
+export function FractionBar({ parts, shaded = 0, labelParts = false }: {
   parts: number;
   shaded?: number;
   labelParts?: boolean;
@@ -93,6 +93,11 @@ export function KitchenFractionAnswerKey() {
 export function FractionStrips() {
   return (
     <>
+      <div className="print-avoid-break space-y-2">
+        <p><strong>Read a fraction.</strong> The denominator (bottom number) counts all the equal parts in one whole. The numerator (top number) counts the parts we are talking about.</p>
+        <FractionBar parts={4} shaded={3} />
+        <p><strong>3/4</strong> means three of the four equal parts are marked.</p>
+      </div>
       <p>Imagine that each strip is a tray of bread. All trays are the same length. Cut out each full strip along its outside border, or leave the strips on the page and line them up with a straight edge.</p>
       <div className="space-y-3">
         {DENOMINATORS.map((parts) => <FractionBar key={parts} parts={parts} labelParts />)}
