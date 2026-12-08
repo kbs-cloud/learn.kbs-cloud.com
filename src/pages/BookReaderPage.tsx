@@ -217,6 +217,7 @@ export function BookReaderPage() {
     [slug],
   );
   const { state } = useLocation();
+  const librarySearch = typeof state?.bookLibrarySearch === 'string' ? state.bookLibrarySearch : '';
   const pathway = MINI_PATHWAYS.find((entry) =>
     entry.id === state?.miniPathwayId && entry.steps.some((step) => step.kind === 'book' && step.book.id === book.id),
   );
@@ -315,7 +316,7 @@ export function BookReaderPage() {
       {/* Top Action Bar (Hidden in Print) */}
       <div className="no-print flex flex-wrap items-center justify-between gap-3">
         <Link
-          to={pathway ? `/pathways/${pathway.id}` : '/books'}
+          to={pathway ? `/pathways/${pathway.id}` : { pathname: '/books', search: librarySearch }}
           className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-slate-900"
         >
           <ArrowLeft className="h-4 w-4" />

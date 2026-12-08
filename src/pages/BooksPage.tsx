@@ -13,7 +13,7 @@ import { BookIllustration } from '../components/BookIllustration';
 import { BOOKS } from '../data/books';
 import { PHASES, PHASE_MAP } from '../data/phases';
 import { useProgress } from '../hooks/useProgress';
-import type { BookCategory, PhaseId } from '../types/curriculum';
+import type { BookCategory } from '../types/curriculum';
 
 const CATEGORIES: BookCategory[] = [
   'Phonics',
@@ -25,18 +25,14 @@ const CATEGORIES: BookCategory[] = [
 
 export function BooksPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialPhaseParam = Number(searchParams.get('phase'));
-  const initialPhase: PhaseId | 'all' =
-    initialPhaseParam >= 1 && initialPhaseParam <= 5
-      ? (initialPhaseParam as PhaseId)
-      : 'all';
-
-  const [phaseFilter, setPhaseFilter] = useState<PhaseId | 'all'>(initialPhase);
-  const [categoryFilter, setCategoryFilter] = useState<BookCategory | 'all'>(
-    'all',
-  );
-  const [query, setQuery] = useState('');
-  const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const phaseFilter = PHASES.find(({ id }) => String(id) === searchParams.get('phase'))?.id;
+  const categoryFilter = CATEGORIES.find((category) => category === searchParams.get('topic'));
+  const [query, setQuery] = useState(() => searchParams.get('q') ?? '');
+  const favoritesOnly = searchParams.get('favorites') === '1';
+  const libraryParams = new URLSearchParams(searchParams);
+  if (query) libraryParams.set('q', query);
+  else libraryParams.delete('q');
+  const bookLibrarySearch = libraryParams.toString();
   const [showFoldGuide, setShowFoldGuide] = useState(false);
 
   const { writable, isCompleted, isFavorite, toggleFavorite } = useProgress();
@@ -44,9 +40,8 @@ export function BooksPage() {
   const filteredBooks = useMemo(() => {
     const q = query.trim().toLowerCase();
     return BOOKS.filter((book) => {
-      if (phaseFilter !== 'all' && book.phase !== phaseFilter) return false;
-      if (categoryFilter !== 'all' && book.category !== categoryFilter)
-        return false;
+      if (phaseFilter && book.phase !== phaseFilter) return false;
+      if (categoryFilter && book.category !== categoryFilter) return false;
       if (favoritesOnly && !isFavorite(book.id)) return false;
       if (q) {
         const hay =
@@ -57,14 +52,10 @@ export function BooksPage() {
     });
   }, [phaseFilter, categoryFilter, favoritesOnly, query, isFavorite]);
 
-  function updatePhase(next: PhaseId | 'all') {
-    setPhaseFilter(next);
-    if (next === 'all') {
-      searchParams.delete('phase');
-    } else {
-      searchParams.set('phase', String(next));
-    }
-    setSearchParams(searchParams, { replace: true });
+  function updateFilter(key: string, value?: string) {
+    if (value) libraryParams.set(key, value);
+    else libraryParams.delete(key);
+    setSearchParams(libraryParams, { replace: true });
   }
 
   return (
@@ -75,8 +66,8 @@ export function BooksPage() {
             Progressive Book Library
           </h1>
           <p className="mt-1 text-slate-600">
-            Leveled books from Phase 1 (Pre-K) to Phase 5 (Grades 5–6). Read
-            online with audio or print as a foldable stapled booklet.
+            Find books from Pre-K through sixth grade. Read with audio or print
+            a booklet.
           </p>
         </div>
 
@@ -142,6 +133,7 @@ export function BooksPage() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
             <input
               type="search"
+              aria-label="Search books"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search titles, topics, or categories..."
@@ -151,7 +143,8 @@ export function BooksPage() {
 
           <button
             type="button"
-            onClick={() => setFavoritesOnly((prev) => !prev)}
+            aria-pressed={favoritesOnly}
+            onClick={() => updateFilter('favorites', favoritesOnly ? undefined : '1')}
             className={`inline-flex items-center gap-1.5 self-start rounded-xl border px-3.5 py-2 text-sm font-semibold transition-colors ${
               favoritesOnly
                 ? 'border-rose-300 bg-rose-50 text-rose-700'
@@ -167,44 +160,47 @@ export function BooksPage() {
 
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-bold uppercase tracking-wider text-slate-500 mr-1">
-            Phase:
+            Grade range
           </span>
           <button
             type="button"
-            onClick={() => updatePhase('all')}
+            aria-pressed={!phaseFilter}
+            onClick={() => updateFilter('phase')}
             className={`rounded-full px-3 py-1 text-xs font-semibold ${
-              phaseFilter === 'all'
+              !phaseFilter
                 ? 'bg-slate-900 text-white'
                 : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
             }`}
           >
-            All Phases
+            All grades
           </button>
           {PHASES.map((p) => (
             <button
               key={p.id}
               type="button"
-              onClick={() => updatePhase(p.id)}
+              aria-pressed={phaseFilter === p.id}
+              onClick={() => updateFilter('phase', String(p.id))}
               className={`rounded-full border px-3 py-1 text-xs font-semibold ${
                 phaseFilter === p.id
                   ? 'bg-slate-900 text-white border-slate-900'
                   : `${p.badgeClass} hover:opacity-85`
               }`}
             >
-              {p.shortName} ({p.ageRange})
+              {p.gradeRange}
             </button>
           ))}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-bold uppercase tracking-wider text-slate-500 mr-1">
-            Category:
+            Topic
           </span>
           <button
             type="button"
-            onClick={() => setCategoryFilter('all')}
+            aria-pressed={!categoryFilter}
+            onClick={() => updateFilter('topic')}
             className={`rounded-full px-3 py-1 text-xs font-semibold ${
-              categoryFilter === 'all'
+              !categoryFilter
                 ? 'bg-slate-900 text-white'
                 : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
             }`}
@@ -215,7 +211,8 @@ export function BooksPage() {
             <button
               key={cat}
               type="button"
-              onClick={() => setCategoryFilter(cat)}
+              aria-pressed={categoryFilter === cat}
+              onClick={() => updateFilter('topic', cat)}
               className={`rounded-full px-3 py-1 text-xs font-semibold ${
                 categoryFilter === cat
                   ? 'bg-slate-900 text-white'
@@ -230,9 +227,14 @@ export function BooksPage() {
 
       {/* Book Grid */}
       {filteredBooks.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-slate-600">
-          No books matched your current filters. Try clearing your search or
-          selecting &ldquo;All Phases&rdquo;.
+        <div className="space-y-3 rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-slate-600">
+          <p>No books matched your filters.</p>
+          <button type="button" className="learn-primary" onClick={() => {
+            setQuery('');
+            setSearchParams({}, { replace: true });
+          }}>
+            Clear filters
+          </button>
         </div>
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -248,6 +250,8 @@ export function BooksPage() {
               >
                 <Link
                   to={`/books/${book.slug}`}
+                  state={{ bookLibrarySearch }}
+                  aria-label={`Open ${book.title}`}
                   className="relative aspect-[400/260] w-full bg-amber-50/40 border-b border-slate-100 p-3 block"
                 >
                   <BookIllustration
@@ -267,7 +271,7 @@ export function BooksPage() {
                     <span
                       className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${pInfo.badgeClass}`}
                     >
-                      {pInfo.shortName} • {book.readingLevel}
+                      {pInfo.gradeRange} • {book.readingLevel}
                     </span>
                     <button
                       type="button"
@@ -284,7 +288,7 @@ export function BooksPage() {
                     </button>
                   </div>
 
-                  <Link to={`/books/${book.slug}`} className="mt-2.5 group">
+                  <Link to={`/books/${book.slug}`} state={{ bookLibrarySearch }} className="mt-2.5 group">
                     <h2 className="font-display text-lg font-bold text-slate-900 group-hover:text-[#E85D4A]">
                       {book.title}
                     </h2>
@@ -303,6 +307,7 @@ export function BooksPage() {
                     </span>
                     <Link
                       to={`/books/${book.slug}`}
+                      state={{ bookLibrarySearch }}
                       className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
                     >
                       <BookOpen className="h-3.5 w-3.5" />
