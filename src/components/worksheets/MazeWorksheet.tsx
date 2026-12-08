@@ -401,7 +401,7 @@ export function MazeWorksheet({ initialPhase }: { initialPhase?: PhaseId }) {
               onChange={(e) => setIncludeSolutionKey(e.target.checked)}
               className="h-4 w-4 rounded border-slate-300 text-slate-900 focus:ring-slate-500"
             />
-            Include Solution Key (Page 2)
+            Include solution key when printing
           </label>
         </div>
       </div>
@@ -428,7 +428,7 @@ export function MazeWorksheet({ initialPhase }: { initialPhase?: PhaseId }) {
 
       {/* Page 2: Solution Key */}
       {includeSolutionKey && (
-        <div className="print-page-break print-clean-card print-avoid-break rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+        <div className="hidden print-only print-page-break print-clean-card print-avoid-break rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
           <PrintableSheetHeader
             title="Maze Adventure — Solution Key"
             subtitle={subtitle}

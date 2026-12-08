@@ -521,7 +521,7 @@ function WorksheetsStudio({ initialTab, initialPhase, initialDeckId }: {
                     onChange={(e) => setIncludeAnswerKey(e.target.checked)}
                     className="h-4 w-4 rounded border-slate-300 text-slate-900"
                   />
-                  Include Answer Key on Page 2
+                  Include answer key when printing
                 </label>
               </div>
 
@@ -697,7 +697,7 @@ function WorksheetsStudio({ initialTab, initialPhase, initialDeckId }: {
             </div>
 
             {includeAnswerKey && (
-              <div className="print-page-break mt-10 border-t-2 border-dashed border-slate-300 pt-8">
+              <div className="hidden print-only print-page-break">
                 <h3 className="mb-4 text-lg font-bold text-slate-900">
                   Answer Key — {PHASE_MAP[mathPhase].shortName} Math Practice
                 </h3>

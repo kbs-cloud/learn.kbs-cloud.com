@@ -312,7 +312,7 @@ export function TellingTimeWorksheet({
               className="h-4 w-4 rounded border-slate-300 accent-[#2A9D8F]"
             />
             <CheckSquare className="h-4 w-4 text-slate-500" />
-            Include Answer Key (Page 2)
+            Include answer key when printing
           </label>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -383,7 +383,7 @@ export function TellingTimeWorksheet({
 
         {/* Page 2: Answer Key */}
         {includeAnswerKey && (
-          <div className="print-page-break mt-10 border-t-2 border-dashed border-slate-300 pt-8 print:mt-0 print:border-t-0 print:pt-0">
+          <div className="hidden print-only print-page-break">
             <PrintableSheetHeader
               title={`${sheetTitle} — Answer Key`}
               subtitle={levelDescriptions[level]}

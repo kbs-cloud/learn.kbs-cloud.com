@@ -358,7 +358,7 @@ export function KidsSudokuWorksheet({ initialPhase }: { initialPhase?: PhaseId }
               onChange={(e) => setIncludeAnswerKey(e.target.checked)}
               className="h-4 w-4 rounded border-slate-300 text-slate-900 focus:ring-slate-500"
             />
-            Include Answer Key (Page 2)
+            Include answer key when printing
           </label>
 
           {checked && (
@@ -500,7 +500,7 @@ export function KidsSudokuWorksheet({ initialPhase }: { initialPhase?: PhaseId }
 
       {/* Page 2: Answer Key */}
       {includeAnswerKey && (
-        <div className="print-page-break print-clean-card print-avoid-break rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+        <div className="hidden print-only print-page-break print-clean-card print-avoid-break rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
           <PrintableSheetHeader
             title="Kids Sudoku — Answer Key"
             subtitle={subtitle}
