@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -226,6 +226,9 @@ export function BookReaderPage() {
   const [fontSize, setFontSize] = useState<'normal' | 'large'>('normal');
   const [dyslexiaMode, setDyslexiaMode] = useState(false);
   const [speaking, setSpeaking] = useState(false);
+  const narration = useRef<SpeechSynthesisUtterance | null>(null);
+  const pageHeading = useRef<HTMLHeadingElement>(null);
+  const showNewPage = useRef(false);
 
   // Print options
   const [printMode, setPrintMode] = useState<'booklet' | 'portrait' | 'guide'>(
@@ -237,23 +240,23 @@ export function BookReaderPage() {
     useProgress();
 
   const speechSupported =
-    typeof window !== 'undefined' && 'speechSynthesis' in window;
+    typeof window !== 'undefined' && 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
 
   useEffect(() => {
     setPageIndex(0);
-    if (speechSupported) {
-      window.speechSynthesis.cancel();
-      setSpeaking(false);
-    }
+    setSpeaking(false);
+    return () => {
+      narration.current = null;
+      if (speechSupported) window.speechSynthesis.cancel();
+    };
   }, [book.id, speechSupported]);
 
-  useEffect(() => {
-    return () => {
-      if (speechSupported) {
-        window.speechSynthesis.cancel();
-      }
-    };
-  }, [speechSupported]);
+  useLayoutEffect(() => {
+    if (!showNewPage.current) return;
+    showNewPage.current = false;
+    pageHeading.current?.focus({ preventScroll: true });
+    pageHeading.current?.scrollIntoView({ block: 'start' });
+  }, [pageIndex]);
 
   const logicalPages = useMemo(() => buildBookLogicalPages(book), [book]);
   const bookletSheets = useMemo(
@@ -265,17 +268,37 @@ export function BookReaderPage() {
   const currentPage = !isEndScreen ? book.pages[pageIndex] : null;
   const pInfo = PHASE_MAP[book.phase];
 
+  function stopReading() {
+    if (!narration.current) return;
+    narration.current = null;
+    window.speechSynthesis.cancel();
+    setSpeaking(false);
+  }
+
+  function goToPage(index: number) {
+    const next = Math.max(0, Math.min(index, book.pages.length));
+    if (next === pageIndex) return;
+    stopReading();
+    showNewPage.current = true;
+    setPageIndex(next);
+  }
+
   function handleSpeak(text: string) {
     if (!speechSupported) return;
-    window.speechSynthesis.cancel();
-    if (speaking) {
-      setSpeaking(false);
+    if (narration.current) {
+      stopReading();
       return;
     }
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.rate = 0.92;
-    utterance.onend = () => setSpeaking(false);
-    utterance.onerror = () => setSpeaking(false);
+    function finishReading() {
+      if (narration.current !== utterance) return;
+      narration.current = null;
+      setSpeaking(false);
+    }
+    utterance.onend = finishReading;
+    utterance.onerror = finishReading;
+    narration.current = utterance;
     setSpeaking(true);
     window.speechSynthesis.speak(utterance);
   }
@@ -445,71 +468,75 @@ export function BookReaderPage() {
             </h1>
           </div>
 
-          <div className="text-xs font-bold text-slate-500">
-            {isEndScreen
-              ? 'Vocabulary & Review'
-              : `Page ${pageIndex + 1} of ${book.pages.length}`}
-          </div>
+          <button type="button" onClick={() => goToPage(isEndScreen ? 0 : book.pages.length)}
+            className="learn-primary min-h-11">
+            {isEndScreen ? 'Return to first page' : 'Vocabulary & Review'}
+          </button>
         </div>
 
         {!isEndScreen && currentPage ? (
-          <div className="grid gap-8 md:grid-cols-2 items-center">
-            <div className="aspect-[400/260] w-full rounded-2xl border border-slate-100 bg-amber-50/40 p-4">
-              <BookIllustration
-                illustrationKey={currentPage.illustrationKey}
-                className="h-full w-full"
-              />
-            </div>
+          <div>
+            <h2 ref={pageHeading} tabIndex={-1} className="mb-3 scroll-mt-24 text-sm font-bold text-slate-600">
+              Page {pageIndex + 1} of {book.pages.length}
+            </h2>
+            <div className="grid gap-8 md:grid-cols-2 items-center">
+              <div className="aspect-[400/260] w-full rounded-2xl border border-slate-100 bg-amber-50/40 p-4">
+                <BookIllustration
+                  illustrationKey={currentPage.illustrationKey}
+                  className="h-full w-full"
+                />
+              </div>
 
-            <div className="space-y-5">
-              <p
-                className={`text-slate-900 leading-relaxed ${
-                  dyslexiaMode ? 'dyslexia-friendly' : 'font-display'
-                } ${
-                  fontSize === 'large'
-                    ? 'text-xl sm:text-2xl'
-                    : 'text-lg sm:text-xl'
-                }`}
-              >
-                {renderHighlightedText(
-                  currentPage.text,
-                  currentPage.highlightWords,
-                )}
-              </p>
-
-              {currentPage.caption && (
-                <p className="text-sm italic text-slate-500">
-                  {currentPage.caption}
-                </p>
-              )}
-
-              {speechSupported && (
-                <button
-                  type="button"
-                  onClick={() => handleSpeak(currentPage.text)}
-                  className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-amber-50"
+              <div className="space-y-5">
+                <p
+                  className={`text-slate-900 leading-relaxed ${
+                    dyslexiaMode ? 'dyslexia-friendly' : 'font-display'
+                  } ${
+                    fontSize === 'large'
+                      ? 'text-xl sm:text-2xl'
+                      : 'text-lg sm:text-xl'
+                  }`}
                 >
-                  {speaking ? (
-                    <>
-                      <VolumeX className="h-4 w-4 text-[#E85D4A]" />
-                      Stop Reading
-                    </>
-                  ) : (
-                    <>
-                      <Volume2 className="h-4 w-4 text-[#2A9D8F]" />
-                      Read Aloud
-                    </>
+                  {renderHighlightedText(
+                    currentPage.text,
+                    currentPage.highlightWords,
                   )}
-                </button>
-              )}
+                </p>
+
+                {currentPage.caption && (
+                  <p className="text-sm italic text-slate-500">
+                    {currentPage.caption}
+                  </p>
+                )}
+
+                {speechSupported && (
+                  <button
+                    type="button"
+                    onClick={() => handleSpeak(currentPage.text)}
+                    className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-amber-50"
+                  >
+                    {speaking ? (
+                      <>
+                        <VolumeX className="h-4 w-4 text-[#E85D4A]" />
+                        Stop Reading
+                      </>
+                    ) : (
+                      <>
+                        <Volume2 className="h-4 w-4 text-[#2A9D8F]" />
+                        Read Aloud
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         ) : (
           <div className="space-y-6">
             <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
               <div>
-                <h2 className="font-display text-xl font-bold text-emerald-950">
-                  You finished &ldquo;{book.title}&rdquo;!
+                <h2 ref={pageHeading} tabIndex={-1} className="scroll-mt-24 font-display text-xl font-bold text-emerald-950">
+                  Vocabulary &amp; Review
                 </h2>
                 <p className="text-sm text-emerald-800 mt-0.5">
                   Review the key words and talk through the questions below.
@@ -567,7 +594,7 @@ export function BookReaderPage() {
           <button
             type="button"
             disabled={pageIndex === 0}
-            onClick={() => setPageIndex((i) => Math.max(0, i - 1))}
+            onClick={() => goToPage(pageIndex - 1)}
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
           >
             <ArrowLeft className="h-4 w-4" />
@@ -579,7 +606,7 @@ export function BookReaderPage() {
               <button
                 key={idx}
                 type="button"
-                onClick={() => setPageIndex(idx)}
+                onClick={() => goToPage(idx)}
                 aria-label={`Go to page ${idx + 1}`}
                 className={`h-2.5 rounded-full transition-all ${
                   pageIndex === idx
@@ -590,7 +617,7 @@ export function BookReaderPage() {
             ))}
             <button
               type="button"
-              onClick={() => setPageIndex(book.pages.length)}
+              onClick={() => goToPage(book.pages.length)}
               aria-label="Go to review page"
               className={`h-2.5 rounded-full transition-all ${
                 isEndScreen
@@ -603,9 +630,7 @@ export function BookReaderPage() {
           <button
             type="button"
             disabled={isEndScreen}
-            onClick={() =>
-              setPageIndex((i) => Math.min(book.pages.length, i + 1))
-            }
+            onClick={() => goToPage(pageIndex + 1)}
             className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-40"
           >
             {pageIndex === book.pages.length - 1 ? 'Finish & Review' : 'Next'}
