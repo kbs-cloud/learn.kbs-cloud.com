@@ -28,7 +28,7 @@ export function WordSearchPage() {
 
 function WordSearchStudio({ initialPackId, linked }: { initialPackId: string; linked: boolean }) {
   const [mode, setMode] = useState<'curated' | 'custom'>('curated');
-  const [phaseFilter, setPhaseFilter] = useState<PhaseId | 'all'>('all');
+  const [phaseFilter, setPhaseFilter] = useState('');
   const [selectedPackId, setSelectedPackId] = useState(initialPackId);
   const [pickerOpen, setPickerOpen] = useState(!linked);
   const pickerSummary = useRef<HTMLElement>(null);
@@ -58,8 +58,8 @@ function WordSearchStudio({ initialPackId, linked }: { initialPackId: string; li
   const { markComplete, isCompleted } = useProgress();
 
   const filteredPacks = useMemo(() => {
-    if (phaseFilter === 'all') return WORD_SEARCH_PACKS;
-    return WORD_SEARCH_PACKS.filter((p) => p.phase === phaseFilter);
+    if (!phaseFilter) return WORD_SEARCH_PACKS;
+    return WORD_SEARCH_PACKS.filter(p => String(p.phase) === phaseFilter);
   }, [phaseFilter]);
 
   const activePack = useMemo(
@@ -294,34 +294,12 @@ function WordSearchStudio({ initialPackId, linked }: { initialPackId: string; li
             {mode === 'curated' ? (
               <>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs font-bold uppercase tracking-wider text-slate-500 mr-1">
-                    Filter Phase:
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setPhaseFilter('all')}
-                    className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                      phaseFilter === 'all'
-                        ? 'bg-slate-900 text-white'
-                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                    }`}
-                  >
-                    All Phases
-                  </button>
-                  {PHASES.map((p) => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onClick={() => setPhaseFilter(p.id)}
-                      className={`rounded-full px-3 py-1 text-xs font-semibold border ${
-                        phaseFilter === p.id
-                          ? 'bg-slate-900 text-white border-slate-900'
-                          : `${p.badgeClass} hover:opacity-85`
-                      }`}
-                    >
-                      {p.shortName}
-                    </button>
-                  ))}
+                  <label htmlFor="word-search-grade" className="text-sm font-semibold text-slate-700">Grade range</label>
+                  <select id="word-search-grade" value={phaseFilter} onChange={event => setPhaseFilter(event.target.value)}
+                    className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                    <option value="">All grades</option>
+                    {PHASES.map(({ id, gradeRange }) => <option key={id} value={id}>{gradeRange}</option>)}
+                  </select>
                 </div>
 
                 <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
@@ -333,6 +311,7 @@ function WordSearchStudio({ initialPackId, linked }: { initialPackId: string; li
                       <button
                         key={pack.id}
                         type="button"
+                        aria-pressed={active}
                         onClick={() => handleSelectPack(pack.id)}
                         className={`text-left rounded-xl border p-3 transition-all ${
                           active
@@ -344,7 +323,7 @@ function WordSearchStudio({ initialPackId, linked }: { initialPackId: string; li
                           <span
                             className={`inline-block rounded-full border px-2 py-0.5 text-[11px] font-bold ${pInfo.badgeClass}`}
                           >
-                            {pInfo.shortName}
+                            {pInfo.gradeRange}
                           </span>
                           {done && (
                             <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
@@ -517,11 +496,11 @@ function WordSearchStudio({ initialPackId, linked }: { initialPackId: string; li
               <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
                 KBS Learn • Word Search
               </span>
-              <span
+              {mode === 'curated' && <span
                 className={`rounded-full border px-2 py-0.5 text-[11px] font-bold ${phaseInfo.badgeClass}`}
               >
-                {phaseInfo.shortName} ({phaseInfo.ageRange})
-              </span>
+                {phaseInfo.gradeRange}
+              </span>}
             </div>
             <h2 className="font-display text-2xl font-bold text-slate-900">
               {puzzleConfig.title}

@@ -11,7 +11,7 @@ import {
   Wand2,
 } from 'lucide-react';
 import { CROSSWORD_PACKS } from '../data/crosswordPacks';
-import { PHASE_MAP } from '../data/phases';
+import { PHASES, PHASE_MAP } from '../data/phases';
 import { useProgress } from '../hooks/useProgress';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { generateCrossword } from '../utils/crosswordGenerator';
@@ -28,6 +28,7 @@ export function CrosswordsPage() {
 
 function CrosswordsStudio({ initialPackId, linked }: { initialPackId: string; linked: boolean }) {
   const [mode, setMode] = useState<'curated' | 'custom'>('curated');
+  const [phaseFilter, setPhaseFilter] = useState('');
   const [selectedPackId, setSelectedPackId] = useState(initialPackId);
   const [pickerOpen, setPickerOpen] = useState(!linked);
   const pickerSummary = useRef<HTMLElement>(null);
@@ -70,6 +71,7 @@ function CrosswordsStudio({ initialPackId, linked }: { initialPackId: string; li
   const [includeAnswerKey, setIncludeAnswerKey] = useState(true);
 
   const { markComplete, isCompleted } = useProgress();
+  const filteredPacks = phaseFilter ? CROSSWORD_PACKS.filter(pack => String(pack.phase) === phaseFilter) : CROSSWORD_PACKS;
 
   const activePack = useMemo(
     () =>
@@ -333,42 +335,55 @@ function CrosswordsStudio({ initialPackId, linked }: { initialPackId: string; li
               </button>
             </div>
             {mode === 'curated' ? (
-              <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-                {CROSSWORD_PACKS.map((pack) => {
-                  const active = pack.id === activePack.id;
-                  const done = isCompleted(pack.id);
-                  const pInfo = PHASE_MAP[pack.phase];
-                  return (
-                    <button
-                      key={pack.id}
-                      type="button"
-                      onClick={() => handleSelectPack(pack.id)}
-                      className={`text-left rounded-xl border p-3.5 transition-all ${
-                        active
-                          ? 'border-slate-900 bg-amber-50/70 ring-1 ring-slate-900'
-                          : 'border-slate-200 bg-white hover:border-amber-300'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span
-                          className={`inline-block rounded-full border px-2 py-0.5 text-[11px] font-bold ${pInfo.badgeClass}`}
-                        >
-                          {pInfo.shortName} • {pInfo.ageRange}
-                        </span>
-                        {done && (
-                          <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
-                        )}
-                      </div>
-                      <div className="mt-1.5 font-display font-bold text-slate-900">
-                        {pack.title}
-                      </div>
-                      <div className="text-xs text-slate-500 mt-0.5">
-                        {pack.description}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
+              <>
+                <div className="flex flex-wrap items-center gap-2">
+                  <label htmlFor="crossword-grade" className="text-sm font-semibold text-slate-700">Grade range</label>
+                  <select id="crossword-grade" value={phaseFilter} onChange={event => setPhaseFilter(event.target.value)}
+                    className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                    <option value="">All grades</option>
+                    {PHASES.filter(({ id }) => CROSSWORD_PACKS.some(pack => pack.phase === id)).map(({ id, gradeRange }) => (
+                      <option key={id} value={id}>{gradeRange}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                  {filteredPacks.map((pack) => {
+                    const active = pack.id === activePack.id;
+                    const done = isCompleted(pack.id);
+                    const pInfo = PHASE_MAP[pack.phase];
+                    return (
+                      <button
+                        key={pack.id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => handleSelectPack(pack.id)}
+                        className={`text-left rounded-xl border p-3.5 transition-all ${
+                          active
+                            ? 'border-slate-900 bg-amber-50/70 ring-1 ring-slate-900'
+                            : 'border-slate-200 bg-white hover:border-amber-300'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span
+                            className={`inline-block rounded-full border px-2 py-0.5 text-[11px] font-bold ${pInfo.badgeClass}`}
+                          >
+                            {pInfo.gradeRange}
+                          </span>
+                          {done && (
+                            <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+                          )}
+                        </div>
+                        <div className="mt-1.5 font-display font-bold text-slate-900">
+                          {pack.title}
+                        </div>
+                        <div className="text-xs text-slate-500 mt-0.5">
+                          {pack.description}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
             ) : (
               <div className="space-y-3">
                 <div className="flex flex-col sm:flex-row gap-3 sm:items-end">
@@ -535,11 +550,11 @@ function CrosswordsStudio({ initialPackId, linked }: { initialPackId: string; li
               <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
                 KBS Learn • Crossword Puzzle
               </span>
-              <span
+              {mode === 'curated' && <span
                 className={`rounded-full border px-2 py-0.5 text-[11px] font-bold ${phaseInfo.badgeClass}`}
               >
-                {phaseInfo.shortName} ({phaseInfo.ageRange})
-              </span>
+                {phaseInfo.gradeRange}
+              </span>}
             </div>
             <h2 className="font-display text-2xl font-bold text-slate-900">
               {activeConfig.title}
