@@ -58,11 +58,11 @@ export function ActivityFinder({
             onChange={(event) => setFilter('q', event.target.value)} />
         </label>
         <label className="text-sm font-semibold text-slate-800">
-          Phase
+          Grade range
           <select className={field} value={phase}
             onChange={(event) => setFilter('phase', event.target.value)}>
-            <option value="">All phases</option>
-            {PHASES.map((entry) => <option value={entry.id} key={entry.id}>{entry.shortName} · {entry.name}</option>)}
+            <option value="">All grades</option>
+            {PHASES.map((entry) => <option value={entry.id} key={entry.id}>{entry.gradeRange} · {entry.name}</option>)}
           </select>
         </label>
         <label className="text-sm font-semibold text-slate-800">
@@ -92,7 +92,7 @@ export function ActivityFinder({
                 </Link>
               )}
               <p className="text-xs text-slate-600">
-                {kinds[activity.kind]}{activity.phase && ` · ${PHASE_MAP[activity.phase].shortName}`}{activity.printable && ' · Printable'}
+                {kinds[activity.kind]}{activity.phase && ` · ${PHASE_MAP[activity.phase].gradeRange}`}{activity.printable && ' · Printable'}
               </p>
             </div>
             {onSelect && (
