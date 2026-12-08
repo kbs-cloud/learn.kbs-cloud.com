@@ -104,7 +104,7 @@ export function HomePage() {
           )}
         </div>
 
-        <ul className="mt-6 grid gap-2.5 sm:grid-cols-2 sm:gap-4">
+        <ul className="mt-4 grid gap-2.5 sm:mt-6 sm:grid-cols-2 sm:gap-4">
           {startingPoints.map(({ to, icon: Icon, title, description, color, ...choice }) => {
             const current = 'mode' in choice && start === choice.mode;
             const welcomeParams = new URLSearchParams(params);
@@ -113,14 +113,14 @@ export function HomePage() {
               <li key={to}>
                 <Link to={'mode' in choice ? { pathname: '/', search: welcomeParams.toString() } : to}
                   aria-current={current ? 'true' : undefined}
-                  className={['group flex h-full min-h-19 items-center gap-3 rounded-2xl border bg-white p-3 text-slate-900 shadow-sm hover:border-teal-700 sm:p-4',
+                  className={['group flex h-full min-h-16 items-center gap-3 rounded-2xl border bg-white px-3 py-2.5 text-slate-900 shadow-sm hover:border-teal-700 sm:min-h-19 sm:p-4',
                     current ? 'border-teal-700 ring-1 ring-teal-700' : 'border-slate-200'].join(' ')}>
                   <span className={'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ' + color}>
                     <Icon size={21} aria-hidden="true" />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block font-display font-bold sm:text-lg">{title}</span>
-                    <span className="mt-0.5 block text-sm text-slate-600">{description}</span>
+                    <span className="mt-0.5 hidden text-sm text-slate-600 sm:block">{description}</span>
                   </span>
                   <ArrowRight size={18} aria-hidden="true" className="shrink-0 text-slate-500 group-hover:text-teal-800" />
                 </Link>
