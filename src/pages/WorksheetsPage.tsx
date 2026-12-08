@@ -316,7 +316,7 @@ function WorksheetsStudio({ initialTab, initialPhase, initialDeckId, initialMath
     },
   ];
   const worksheetTitle = activeTab === 'math' ? mathTitle : tabs.find(({ id }) => id === activeTab)?.label;
-  usePageTitle(worksheetTitle);
+  usePageTitle(activeTab === 'math' ? `${mathTitle} · ${PHASE_MAP[mathPhase].gradeRange}` : worksheetTitle);
 
   const matchingLeft: {
     shape: 'circle' | 'square' | 'triangle' | 'star' | 'heart' | 'hexagon';
