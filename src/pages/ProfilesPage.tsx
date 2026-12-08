@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { BookOpen, Check, Cloud, LockKeyhole, UsersRound } from 'lucide-react';
 import { MyNextActivity } from '../components/pathways/MyNextActivity';
 import { getActivities } from '../data/activityCatalog';
@@ -76,7 +76,15 @@ function Sharing({ p }: { p: Profile }) {
 function ProfileDetail({ p, pinned, cloud, headingRef }: {
   p: Profile; pinned: boolean; cloud: boolean; headingRef: Ref<HTMLHeadingElement>;
 }) {
+  const { state } = useLocation();
+  const returnToHistory = state?.focusLearnerId === p.id && typeof state?.historyActivityId === 'string';
+  const historyGroup = returnToHistory ? state.historyGroup : undefined;
   const { sets } = usePracticeSets();
+  useEffect(() => {
+    if (returnToHistory && (historyGroup === 'completed' || historyGroup === 'favorites')) {
+      document.getElementById(`learner-history-${historyGroup}-${state.historyActivityId}`)?.focus();
+    }
+  }, [historyGroup, returnToHistory, state]);
   const activities = useMemo(() => new Map(getActivities([...getAssignedPracticeSets(p), ...sets])
     .map(activity => [activity.completionId ?? activity.id, activity])), [p, sets]);
   return <section className="learn-card space-y-5">
@@ -98,18 +106,20 @@ function ProfileDetail({ p, pinned, cloud, headingRef }: {
     </div>
     {p.access === 'read' && <p>You can view this learner’s work. Their owner manages editing access.</p>}
     {(['Completed activities','Favorites'] as const).map((title,i) => {
+      const group = i ? 'favorites' : 'completed';
       const ids = i ? p.favoriteIds : p.completedIds;
       const linkedActivities = ids.flatMap(id => {
         const activity = activities.get(id);
         return activity ? [{ id, activity }] : [];
       });
       const unavailable = ids.length - linkedActivities.length;
-      return <details key={title} open={!i || undefined}><summary>{title} ({ids.length})</summary>
+      return <details key={title} open={!i || historyGroup === group || undefined}><summary>{title} ({ids.length})</summary>
         {ids.length ? <ul className="my-2 list-disc space-y-1 pl-5">
           {linkedActivities.map(({ id, activity }) => (
             <li key={id} className="break-words">
-              <Link to={activity.href} state={{ fromLearnerProfile: p.id }}
-                className="font-medium text-teal-800 underline underline-offset-4">{activity.title}</Link>
+              <Link id={`learner-history-${group}-${id}`} to={activity.href}
+                state={{ fromLearnerProfile: p.id, historyGroup: group, historyActivityId: id }}
+                className="scroll-mt-24 font-medium text-teal-800 underline underline-offset-4">{activity.title}</Link>
             </li>
           ))}
           {unavailable > 0 && (

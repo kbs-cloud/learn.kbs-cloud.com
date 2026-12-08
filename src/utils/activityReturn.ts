@@ -19,6 +19,16 @@ export function activityReturn(state: unknown, learner?: Profile) {
   }
 
   if (learner && 'fromLearnerProfile' in state && state.fromLearnerProfile === learner.id) {
-    return { to: '/profiles', label: 'Back to learner profile' };
+    const group = 'historyGroup' in state && (state.historyGroup === 'completed' || state.historyGroup === 'favorites')
+      ? state.historyGroup
+      : undefined;
+    const activityId = 'historyActivityId' in state && typeof state.historyActivityId === 'string'
+      ? state.historyActivityId
+      : undefined;
+    return {
+      to: '/profiles',
+      label: 'Back to learner profile',
+      state: { focusLearnerId: learner.id, historyGroup: group, historyActivityId: activityId },
+    };
   }
 }
