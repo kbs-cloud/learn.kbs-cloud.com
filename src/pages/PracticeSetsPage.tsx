@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { FlashcardPractice } from '../components/practice/FlashcardPractice';
 import { QuickQuizStudio } from '../components/practice/QuickQuizStudio';
 import { WordScrambleLab } from '../components/practice/WordScrambleLab';
@@ -22,13 +22,17 @@ import { activityFinderReturn } from '../utils/activityFinderReturn';
 const inputClass = 'mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm';
 const mainButton = 'rounded-lg bg-teal-800 px-4 py-2 text-sm font-bold text-white hover:bg-teal-900';
 
+function practiceSetPath(id: string) {
+  return `/practice-sets?set=${encodeURIComponent(id)}`;
+}
+
 function PracticeSetEditor({
   current,
   onSave,
   onCancel,
 }: {
   current: PracticeSet | null;
-  onSave: (set: PracticeSet) => void;
+  onSave: (set: PracticeSet, startPractice: boolean) => void;
   onCancel: () => void;
 }) {
   const [title, setTitle] = useState(current?.title ?? '');
@@ -48,7 +52,8 @@ function PracticeSetEditor({
       return;
     }
     try {
-      onSave({ id: current?.id ?? crypto.randomUUID(), title: title.trim(), phase, words });
+      const startPractice = (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'practice';
+      onSave({ id: current?.id ?? crypto.randomUUID(), title: title.trim(), phase, words }, startPractice);
     } catch {
       setError('Could not save the practice set on this device.');
     }
@@ -63,20 +68,21 @@ function PracticeSetEditor({
           maxLength={PRACTICE_SET_TITLE_LENGTH} required />
       </label>
       <label className="block text-sm font-semibold">
-        Phase
+        Grade range
         <select className={inputClass} value={phase} onChange={(event) => setPhase(Number(event.target.value) as PhaseId)}>
-          {PHASES.map((entry) => <option key={entry.id} value={entry.id}>{entry.shortName} · {entry.name}</option>)}
+          {PHASES.map((entry) => <option key={entry.id} value={entry.id}>{entry.gradeRange}</option>)}
         </select>
       </label>
-      <label className="block text-sm font-semibold">
-        Words
-        <textarea className={inputClass} rows={6} value={wordList} onChange={(event) => setWordList(event.target.value)}
+      <div>
+        <label className="block text-sm font-semibold" htmlFor="practice-set-words">Words</label>
+        <textarea id="practice-set-words" className={inputClass} rows={6} value={wordList} onChange={(event) => setWordList(event.target.value)}
           aria-describedby="practice-word-help" maxLength={600} required />
-      </label>
+      </div>
       <p id="practice-word-help" className="text-sm text-slate-700">Use spaces, commas, or separate lines. Add up to {MAX_PRACTICE_WORDS} words, each 2–16 letters from A–Z.</p>
       {error && <p role="alert" className="text-sm font-semibold text-rose-800">{error}</p>}
       <div className="flex flex-wrap gap-2">
-        <button type="submit" className={mainButton}>Save practice set</button>
+        <button type="submit" className="learn-primary">Save practice set</button>
+        <button type="submit" value="practice" className={mainButton}>Save and practice</button>
         <button type="button" className="learn-primary" onClick={onCancel}>Cancel</button>
       </div>
     </form>
@@ -84,6 +90,7 @@ function PracticeSetEditor({
 }
 
 function PracticeSetLibrary() {
+  const navigate = useNavigate();
   const { sets, saveSet, writable, learner } = usePracticeSets();
   const [editing, setEditing] = useState<PracticeSet | null | undefined>();
   const [message, setMessage] = useState('');
@@ -100,7 +107,15 @@ function PracticeSetLibrary() {
       )}
       {writable && editing !== undefined && (
         <PracticeSetEditor key={editing?.id ?? 'new'} current={editing}
-          onSave={(set) => { saveSet(set); setEditing(undefined); setMessage(`Saved ${set.title}.`); }}
+          onSave={(set, startPractice) => {
+            saveSet(set);
+            if (startPractice) {
+              navigate(practiceSetPath(set.id));
+              return;
+            }
+            setEditing(undefined);
+            setMessage(`Saved ${set.title}.`);
+          }}
           onCancel={() => setEditing(undefined)} />
       )}
       {message && <p role="status" className="text-sm font-semibold text-teal-800">{message}</p>}
@@ -109,10 +124,10 @@ function PracticeSetLibrary() {
           <li className="learn-card space-y-3" key={set.id}>
             <div>
               <h2 className="break-words text-lg font-bold">{set.title}</h2>
-              <p className="text-sm text-slate-700">{PHASE_MAP[set.phase].shortName} · {set.words.length} {set.words.length === 1 ? 'word' : 'words'}</p>
+              <p className="text-sm text-slate-700">{PHASE_MAP[set.phase].gradeRange} · {set.words.length} {set.words.length === 1 ? 'word' : 'words'}</p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Link to={`/practice-sets?set=${encodeURIComponent(set.id)}`} className={mainButton}
+              <Link to={practiceSetPath(set.id)} className={mainButton}
                 aria-label={`Practice spelling with ${set.title}`}>Practice spelling</Link>
               {writable && sets.includes(set) && <button type="button" className="learn-primary" aria-label={`Edit ${set.title}`}
                 onClick={() => { setMessage(''); setEditing(set); }}>Edit</button>}
