@@ -157,6 +157,8 @@ export function ActivityFinder({
     results.some(activity => activity.kind === 'worksheet' && activity.href.startsWith(fractionPath + '/'));
   const recoveryMatches = results.length ? [] : textMatches.filter(activity =>
     (!phase || String(activity.phase) === phase) && (!skill || activity.skills.includes(skill)));
+  const canClearSkill = !results.length && skill && matchingActivities.some(activity =>
+    !phase || String(activity.phase) === phase);
   const canClearType = kind && recoveryMatches.some(activity => !printable || activity.printable);
   const canIncludeOnScreen = printable && recoveryMatches.some(activity => !kind || activity.kind === kind);
   const subject = !onSelect && phase
@@ -236,8 +238,12 @@ export function ActivityFinder({
         {hasFilters && <button type="button" onClick={clearFilters}
           className="py-2 text-sm font-semibold text-teal-800 underline underline-offset-2">Clear filters</button>}
       </div>
-      {(canClearType || canIncludeOnScreen) && (
+      {(canClearSkill || canClearType || canIncludeOnScreen) && (
         <div className="flex flex-wrap gap-2">
+          {canClearSkill && <button type="button" className="learn-primary" onClick={() => {
+            setFilter('skill', '');
+            resultCount.current?.focus();
+          }}>Try all skills</button>}
           {canClearType && <button type="button" className="learn-primary" onClick={() => {
             setFilter('kind', '');
             resultCount.current?.focus();
