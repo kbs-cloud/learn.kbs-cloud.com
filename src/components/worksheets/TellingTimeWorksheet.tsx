@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import { usePageTitle } from '../../hooks/usePageTitle';
 import { Printer, RefreshCw, Clock, CheckSquare } from 'lucide-react';
 import { PrintableSheetHeader } from './PrintableSheetHeader';
 import type { PhaseId } from '../../types/curriculum';
@@ -237,6 +238,7 @@ export function TellingTimeWorksheet({
     mode === 'read'
       ? 'Telling Time: Read the Clocks'
       : 'Telling Time: Draw the Clock Hands';
+  usePageTitle(sheetTitle);
 
   const sheetSubtitle = `${levelDescriptions[level]} • ${
     mode === 'read'

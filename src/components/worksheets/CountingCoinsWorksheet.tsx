@@ -1,4 +1,5 @@
 import { useState, useMemo, type CSSProperties } from 'react';
+import { usePageTitle } from '../../hooks/usePageTitle';
 import { Printer, RefreshCw, Coins, CheckSquare } from 'lucide-react';
 import { PrintableSheetHeader } from './PrintableSheetHeader';
 import type { PhaseId } from '../../types/curriculum';
@@ -230,6 +231,7 @@ export function CountingCoinsWorksheet({
   const [level, setLevel] = useState<CoinLevel>(defaultLevel);
   const [seed, setSeed] = useState<number>(1);
   const [includeAnswerKey, setIncludeAnswerKey] = useState<boolean>(true);
+  usePageTitle('Counting Coins');
 
   const { rows, changeProblems } = useMemo(
     () => generateCoinProblems(level, seed),

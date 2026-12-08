@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Printer, Eye, EyeOff } from 'lucide-react';
 import { PrintableSheetHeader } from './PrintableSheetHeader';
 import type { PhaseId } from '../../types/curriculum';
-import { PHASE_MAP } from '../../data/phases';
+import { usePageTitle } from '../../hooks/usePageTitle';
 
 type RangeMode = '0-9' | '10-20' | 'single';
 
@@ -183,8 +183,6 @@ export function NumberTracingWorksheet({
   const [singleNumber, setSingleNumber] = useState<number>(7);
   const [showHelpers, setShowHelpers] = useState<boolean>(true);
 
-  const phaseInfo = initialPhase ? PHASE_MAP[initialPhase] : undefined;
-
   const numbersToShow =
     rangeMode === '0-9'
       ? Array.from({ length: 10 }, (_, i) => i)
@@ -199,9 +197,7 @@ export function NumberTracingWorksheet({
         ? 'Number Tracing: 10 to 20'
         : `Number Tracing: ${singleNumber} (${NUMBER_WORDS[singleNumber]})`;
 
-  const sheetSubtitle = phaseInfo
-    ? `${phaseInfo.shortName} (${phaseInfo.gradeRange}) • Trace the gray numbers, then write your own on the lines.`
-    : 'Trace the gray numbers carefully, then practice writing your own.';
+  usePageTitle(sheetTitle);
 
   return (
     <div className="space-y-6">
@@ -265,7 +261,7 @@ export function NumberTracingWorksheet({
               onClick={() => setShowHelpers((prev) => !prev)}
               className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-semibold transition ${
                 showHelpers
-                  ? 'border-[#2A9D8F] bg-[#2A9D8F]/10 text-[#2A9D8F]'
+                  ? 'border-teal-300 bg-teal-50 text-teal-800'
                   : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-50'
               }`}
             >
@@ -291,7 +287,7 @@ export function NumberTracingWorksheet({
 
       {/* Printable Worksheet */}
       <div className="print-clean-card rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 print:border-0 print:p-0 print:shadow-none">
-        <PrintableSheetHeader title={sheetTitle} subtitle={sheetSubtitle} />
+        <PrintableSheetHeader title={sheetTitle} subtitle="Trace the gray numbers, then write your own on the lines." />
 
         {rangeMode === 'single' ? (
           <div className="space-y-4">

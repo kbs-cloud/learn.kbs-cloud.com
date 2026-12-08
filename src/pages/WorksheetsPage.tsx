@@ -183,7 +183,6 @@ export function WorksheetsPage() {
   const selectedPhase = PHASES.find((entry) => String(entry.id) === params.get('phase'))?.id;
   const phase = selectedPhase ?? 1;
   const topic = worksheetTopics.find(entry => entry.tab === tab);
-  usePageTitle(topic?.title);
   if (topic) {
     const { Worksheet } = topicWorksheets[topic.tab];
     return (

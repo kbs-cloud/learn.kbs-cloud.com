@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { usePageTitle } from '../../hooks/usePageTitle';
 import {
   CheckCircle2,
   Eraser,
@@ -97,6 +98,7 @@ export function KidsSudokuWorksheet({ initialPhase }: { initialPhase?: PhaseId }
   const defaultSize: 4 | 6 = initialPhase && initialPhase >= 4 ? 6 : 4;
 
   const [size, setSize] = useState<4 | 6>(defaultSize);
+  usePageTitle(`Kids Sudoku ${size} by ${size}`);
   const [difficulty, setDifficulty] = useState<SudokuDifficulty>('easy');
   const [displayMode, setDisplayMode] = useState<DisplayMode>('numbers');
   const [includeAnswerKey, setIncludeAnswerKey] = useState(true);

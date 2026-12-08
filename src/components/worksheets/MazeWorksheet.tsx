@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { usePageTitle } from '../../hooks/usePageTitle';
 import {
   Eye,
   EyeOff,
@@ -294,6 +295,7 @@ export function MazeWorksheet({ initialPhase }: { initialPhase?: PhaseId }) {
   };
 
   const themeInfo = THEME_CONFIG[theme];
+  usePageTitle(`Maze Adventure: ${themeInfo.label}`);
   const subtitle = `${size}×${size} Maze • ${themeInfo.label}`;
 
   return (
