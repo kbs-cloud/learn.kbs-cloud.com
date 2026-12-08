@@ -121,12 +121,14 @@ function CrosswordsStudio({ initialPackId, linked }: { initialPackId: string; li
   }
 
   function handleSelectPack(id: string) {
-    setSelectedPackId(id);
+    if (id !== selectedPackId) {
+      setSelectedPackId(id);
+      resetBoard();
+    }
     if (linked) {
       setPickerOpen(false);
       pickerSummary.current?.focus();
     }
-    resetBoard();
   }
 
   function hasWord(r: number, c: number, direction: Direction) {
@@ -306,7 +308,9 @@ function CrosswordsStudio({ initialPackId, linked }: { initialPackId: string; li
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
+                aria-pressed={mode === 'curated'}
                 onClick={() => {
+                  if (mode === 'curated') return;
                   setMode('curated');
                   resetBoard();
                 }}
@@ -320,7 +324,9 @@ function CrosswordsStudio({ initialPackId, linked }: { initialPackId: string; li
               </button>
               <button
                 type="button"
+                aria-pressed={mode === 'custom'}
                 onClick={() => {
+                  if (mode === 'custom') return;
                   setMode('custom');
                   resetBoard();
                 }}

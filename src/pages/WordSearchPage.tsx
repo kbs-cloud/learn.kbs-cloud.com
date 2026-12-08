@@ -173,12 +173,14 @@ function WordSearchStudio({ initialPackId, linked }: { initialPackId: string; li
   }
 
   function handleSelectPack(packId: string) {
-    setSelectedPackId(packId);
+    if (packId !== selectedPackId) {
+      setSelectedPackId(packId);
+      resetPuzzle();
+    }
     if (linked) {
       setPickerOpen(false);
       pickerSummary.current?.focus();
     }
-    resetPuzzle();
   }
 
   function handleRegenerate() {
@@ -263,7 +265,9 @@ function WordSearchStudio({ initialPackId, linked }: { initialPackId: string; li
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
+                aria-pressed={mode === 'curated'}
                 onClick={() => {
+                  if (mode === 'curated') return;
                   setMode('curated');
                   resetPuzzle();
                 }}
@@ -277,7 +281,9 @@ function WordSearchStudio({ initialPackId, linked }: { initialPackId: string; li
               </button>
               <button
                 type="button"
+                aria-pressed={mode === 'custom'}
                 onClick={() => {
+                  if (mode === 'custom') return;
                   setMode('custom');
                   resetPuzzle();
                 }}
