@@ -102,7 +102,7 @@ export function HomePage() {
             <h1 id="welcome-heading" className="font-display text-3xl font-bold tracking-tight text-slate-900 sm:text-5xl">
               What would you like to do?
             </h1>
-            <p className="mt-2 text-sm text-slate-700 sm:text-base">Free learning materials for Pre-K through Grade 6.</p>
+            <p className="mt-2 text-sm text-slate-700 sm:text-base">Free learning materials for Pre-K through Grade 6.{!signedIn && ' No account needed.'}</p>
           </div>
           {signedIn ? (
             <Link to="/profiles" className="learn-primary min-h-11"><UsersRound size={17} aria-hidden="true" /> Learner profiles</Link>
